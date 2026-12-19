@@ -1,1135 +1,193 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>RayStrike — 3D Raycaster FPS</title>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>RayStrike</title>
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; }
-
-html, body, #game, #view {
-  touch-action: none;
-  overscroll-behavior: none;
-  -webkit-user-select: none;
-  user-select: none;
-}
-
-html, body {
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background: #05070c;
-  font-family: "Segoe UI", Arial, sans-serif;
-  color: #eaf6ff;
-}
-
-#game { position: relative; width: 100vw; height: 100vh; }
-#view { display: block; width: 100%; height: 100%; cursor: crosshair; }
-
-#hud {
-  position: absolute; left: 24px; bottom: 24px;
-  display: flex; gap: 14px; z-index: 10; pointer-events: none;
-}
-
-.panel {
-  min-width: 125px; padding: 10px 16px;
-  border: 1px solid rgba(0,229,255,.35); border-radius: 10px;
-  background: rgba(4,10,18,.72); backdrop-filter: blur(6px); text-align: center;
-}
-
-.panel span {
-  display: block; font-size: 10px; letter-spacing: 2px;
-  text-transform: uppercase; color: #79d8ff;
-}
-
-.panel strong { font-size: 24px; }
-
-#minimap {
-  position: absolute; top: 24px; right: 24px; width: 210px; height: 210px;
-  border: 1px solid rgba(0,229,255,.45); border-radius: 10px;
-  background: rgba(3,8,14,.75); box-shadow: 0 0 25px rgba(0,229,255,.12); z-index: 10;
-}
-
-#overlay, #gameOver {
-  position: absolute; inset: 0; display: grid; place-content: center; gap: 16px;
-  text-align: center; background: rgba(2,5,10,.88); z-index: 20;
-}
-
-#overlay h1, #gameOver h1 {
-  font-size: clamp(40px, 8vw, 82px); letter-spacing: 7px; color: #00e5ff;
-  text-shadow: 0 0 22px rgba(0,229,255,.65);
-}
-
-#overlay p, #gameOver p { color: #b9d6e6; font-size: 15px; line-height: 1.6; }
-
-button {
-  margin: 0 auto; padding: 13px 32px; border: 0; border-radius: 8px;
-  font: 700 15px/1 "Segoe UI", Arial, sans-serif; letter-spacing: 2px;
-  text-transform: uppercase; color: #04121a; background: #00e5ff; cursor: pointer;
-  transition: transform .15s ease, box-shadow .15s ease;
-}
-
-button:hover { transform: translateY(-2px); box-shadow: 0 0 22px rgba(0,229,255,.55); }
-
-#overlay.hidden,
-#gameOver.hidden {
-  display: none !important;
-}
-
-#damage {
-  position: absolute; inset: 0;
-  background: radial-gradient(circle, transparent 45%, rgba(255,25,65,.55));
-  opacity: 0; pointer-events: none; transition: opacity .18s ease; z-index: 15;
-}
-
-#touchControls {
-  position: absolute; inset: 0; z-index: 12;
-  display: none; pointer-events: none;
-}
-
-#joystick {
-  position: absolute; left: 28px; bottom: 110px; width: 150px; height: 150px;
-  border: 2px solid rgba(0,229,255,.45); border-radius: 50%;
-  background: rgba(4,12,20,.45); pointer-events: auto; touch-action: none;
-}
-
-#joystickKnob {
-  position: absolute; top: 50%; left: 50%; width: 62px; height: 62px;
-  border-radius: 50%; transform: translate(-50%, -50%);
-  background: rgba(0,229,255,.75); box-shadow: 0 0 18px rgba(0,229,255,.55);
-}
-
-#fireButton {
-  position: absolute; right: 32px; bottom: 130px; width: 105px; height: 105px;
-  border-radius: 50%; border: 2px solid rgba(255,47,94,.7);
-  background: rgba(255,47,94,.22); color: #fff;
-  font: 800 16px/1 "Segoe UI", Arial, sans-serif; letter-spacing: 2px;
-  pointer-events: auto; touch-action: manipulation; user-select: none;
-}
-
-#fireButton:active { background: rgba(255,47,94,.5); }
-
-@media (hover: none) and (pointer: coarse) {
-  #touchControls { display: block; }
-  #hud { bottom: 20px; left: 20px; transform: scale(.82); transform-origin: bottom left; }
-  #minimap { width: 150px; height: 150px; top: 16px; right: 16px; }
-}
-</style>
-</head>
-<body>
-<div id="game">
-  <canvas id="view"></canvas>
-  <canvas id="minimap" width="420" height="420"></canvas>
-  <div id="damage"></div>
-
-  <div id="hud">
-    <div class="panel"><span>Score</span><strong id="score">0</strong></div>
-    <div class="panel"><span>Health</span><strong id="health">100</strong></div>
-    <div class="panel"><span>Ammo</span><strong id="ammo">24</strong></div>
-  </div>
-
-  <div id="touchControls">
-    <div id="joystick"><div id="joystickKnob"></div></div>
-    <button id="fireButton">FIRE</button>
-  </div>
-
-  <div id="overlay">
-    <h1>RAYSTRIKE</h1>
-    <p>
-      <b>W A S D</b> — move<br />
-      Mouse — look<br />
-      <b>Right-click</b> — shoot<br />
-      <b>Shift</b> — sprint<br />
-      Touch: joystick moves, right side looks, FIRE shoots
-    </p>
-    <button id="start">Start Mission</button>
-  </div>
-
-  <div id="gameOver" class="hidden">
-    <h1>MISSION FAILED</h1>
-    <p>Enemies eliminated: <span id="finalScore">0</span></p>
-    <button id="restart">Try Again</button>
-  </div>
-</div>
-
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif;color:#fff;touch-action:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;background:#000}
+#hud{position:fixed;left:0;right:0;top:0;display:flex;gap:16px;padding:10px 14px;font-weight:700;text-shadow:0 0 6px #000;pointer-events:none}
+#flash{position:fixed;inset:0;background:#f00;opacity:0;pointer-events:none}
+#cross{position:fixed;left:50%;top:50%;width:14px;height:14px;margin:-7px;pointer-events:none;border:2px solid #0ff8;border-radius:50%}
+#mini{position:fixed;right:10px;top:10px;width:96px;height:96px;border:1px solid #0ff8;background:#000a;pointer-events:none}
+#overlay,#gameOver{position:fixed;inset:0;background:#000d;display:grid;place-content:center;text-align:center;gap:14px;padding:20px}
+#overlay.hidden,#gameOver.hidden{display:none !important}
+button{font:700 18px system-ui;padding:12px 28px;border:0;border-radius:10px;background:#0cf;color:#012}
+#touch{display:none}
+body.touch #touch{display:block}
+#joystick{position:fixed;left:24px;bottom:24px;width:130px;height:130px;border-radius:50%;background:#fff2;border:2px solid #fff5;touch-action:none}
+#knob{position:absolute;left:45px;top:45px;width:40px;height:40px;border-radius:50%;background:#0cfc;pointer-events:none}
+#fire{position:fixed;right:28px;bottom:36px;width:96px;height:96px;border-radius:50%;background:#f336;border:2px solid #f66;color:#fff;font-weight:800;display:grid;place-content:center;touch-action:none}
+small{opacity:.75}
+</style></head><body>
+<canvas id="view"></canvas>
+<canvas id="mini" width="96" height="96"></canvas>
+<div id="flash"></div><div id="cross"></div>
+<div id="hud"><span id="sc">Score 0</span><span id="hp">HP 100</span><span id="am">Ammo 30</span></div>
+<div id="touch"><div id="joystick"><div id="knob"></div></div><div id="fire">FIRE</div></div>
+<div id="overlay"><h1>RAYSTRIKE</h1>
+<small>Desktop: WASD move, mouse look (up/down too), right-click shoot, Shift sprint<br>Touch: joystick left, drag screen to look, FIRE button</small>
+<button id="start">PLAY</button></div>
+<div id="gameOver" class="hidden"><h1>GAME OVER</h1><p id="final"></p><button id="again">RESTART</button></div>
 <script>
-(() => {
-  "use strict";
-
-  const view = document.getElementById("view");
-  const viewCtx = view.getContext("2d", { alpha: false });
-  const minimap = document.getElementById("minimap");
-  const mini = minimap.getContext("2d");
-
-  const scoreEl = document.getElementById("score");
-  const healthEl = document.getElementById("health");
-  const ammoEl = document.getElementById("ammo");
-  const overlay = document.getElementById("overlay");
-  const gameOver = document.getElementById("gameOver");
-  const finalScore = document.getElementById("finalScore");
-  const damageFlash = document.getElementById("damage");
-
-  const joystick = document.getElementById("joystick");
-  const joystickKnob = document.getElementById("joystickKnob");
-  const fireButton = document.getElementById("fireButton");
-
-  const MAP = [
-    "1111111111111111",
-    "1000000000000001",
-    "1011110111101101",
-    "1010000100001001",
-    "1010111101101101",
-    "1000100000001001",
-    "1110101111101111",
-    "1000100000000001",
-    "1011110111110101",
-    "1000000100000101",
-    "1111100101111101",
-    "1000000100000001",
-    "1011111111111101",
-    "1000000000000001",
-    "1011110111111101",
-    "1111111111111111"
-  ];
-
-  const MAP_W = MAP[0].length;
-  const MAP_H = MAP.length;
-  const FOV = Math.PI / 3;
-  const TEX_SIZE = 64;
-  const RENDER_W = 420;
-  const MAX_ENEMIES = 10;
-
-  const buffer = document.createElement("canvas");
-  buffer.width = RENDER_W;
-  const bctx = buffer.getContext("2d", { alpha: false });
-
-  const minimapCache = document.createElement("canvas");
-  minimapCache.width = minimap.width;
-  minimapCache.height = minimap.height;
-  const miniCacheCtx = minimapCache.getContext("2d");
-
-  let RENDER_H = 240;
-  let W = 0, H = 0;
-  let running = false;
-  let animationFrameId = null;
-  let score = 0, health = 100, ammo = 24;
-  let lastFrameTime = 0;
-  let damageFlashUntil = 0;
-  let muzzleFlashUntil = 0;
-  let recoilUntil = 0;
-  let hitMarkerUntil = 0;
-
-  let ceilingGradient = null;
-  let floorGradient = null;
-
-  const player = { x: 1.5, y: 1.5, angle: 0, speed: 5.6, sprint: 1.8, radius: .22 };
-  const keys = { w: false, a: false, s: false, d: false, shift: false };
-  const enemies = [];
-  const sortedEnemies = [];
-  const zBuffer = new Float32Array(RENDER_W);
-
-  const touchMove = { active: false, id: null, centerX: 0, centerY: 0, x: 0, y: 0 };
-  const touchLook = { active: false, id: null, lastX: 0 };
-
-  const textures = [];
-  const enemySprite = document.createElement("canvas");
-  enemySprite.width = 64;
-  enemySprite.height = 64;
-
-  const rayResult = {
-    distance: 0,
-    wallX: 0,
-    texture: null,
-    side: 0
-  };
-
-  let displayedScore = -1;
-  let displayedHealth = -1;
-  let displayedAmmo = -1;
-
-  function makeTexture(type) {
-    const canvas = document.createElement("canvas");
-    canvas.width = TEX_SIZE;
-    canvas.height = TEX_SIZE;
-    const c = canvas.getContext("2d");
-
-    if (type === 1) {
-      c.fillStyle = "#6b4b2c";
-      c.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
-
-      for (let y = 0; y < TEX_SIZE; y += 16) {
-        for (let x = 0; x < TEX_SIZE; x += 32) {
-          c.fillStyle = (y / 16) % 2 ? "#7d5935" : "#5c4025";
-          c.fillRect(x + ((y / 16) % 2 ? 16 : 0), y, 30, 14);
-        }
-      }
-
-      c.strokeStyle = "rgba(0,0,0,.35)";
-      c.lineWidth = 2;
-
-      for (let y = 0; y <= TEX_SIZE; y += 16) {
-        c.beginPath();
-        c.moveTo(0, y);
-        c.lineTo(TEX_SIZE, y);
-        c.stroke();
-      }
-    }
-
-    if (type === 2) {
-      const gradient = c.createLinearGradient(0, 0, TEX_SIZE, TEX_SIZE);
-      gradient.addColorStop(0, "#2c3d55");
-      gradient.addColorStop(1, "#16202e");
-      c.fillStyle = gradient;
-      c.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
-
-      c.strokeStyle = "#4fd8ff";
-      c.lineWidth = 2;
-      c.shadowColor = "#4fd8ff";
-      c.shadowBlur = 8;
-
-      for (let i = 8; i < TEX_SIZE; i += 16) {
-        c.beginPath();
-        c.moveTo(i, 0);
-        c.lineTo(i, TEX_SIZE);
-        c.stroke();
-      }
-
-      c.shadowBlur = 0;
-    }
-
-    if (type === 3) {
-      c.fillStyle = "#3b3f47";
-      c.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
-
-      for (let i = 0; i < 900; i++) {
-        const shade = 45 + Math.random() * 55;
-        c.fillStyle = `rgb(${shade},${shade + 5},${shade + 12})`;
-        c.fillRect(Math.random() * TEX_SIZE, Math.random() * TEX_SIZE, 3, 3);
-      }
-
-      c.strokeStyle = "#22262d";
-      c.lineWidth = 4;
-      c.strokeRect(2, 2, TEX_SIZE - 4, TEX_SIZE - 4);
-    }
-
-    return canvas;
-  }
-
-  function makeEnemySprite() {
-    const c = enemySprite.getContext("2d");
-    c.fillStyle = "#ff2f5e";
-    c.shadowColor = "#ff2f5e";
-    c.shadowBlur = 12;
-    c.beginPath(); c.arc(32, 26, 17, 0, Math.PI * 2); c.fill();
-    c.fillRect(19, 40, 26, 20);
-    c.fillStyle = "#0b0d12";
-    c.beginPath(); c.arc(25, 24, 4, 0, Math.PI * 2); c.arc(39, 24, 4, 0, Math.PI * 2); c.fill();
-    c.fillStyle = "#ffe066";
-    c.fillRect(24, 44, 16, 4);
-  }
-
-  function createBackgroundGradients() {
-    ceilingGradient = bctx.createLinearGradient(0, 0, 0, RENDER_H / 2);
-    ceilingGradient.addColorStop(0, "#0a1522");
-    ceilingGradient.addColorStop(1, "#182c42");
-
-    floorGradient = bctx.createLinearGradient(0, RENDER_H / 2, 0, RENDER_H);
-    floorGradient.addColorStop(0, "#101820");
-    floorGradient.addColorStop(1, "#05080c");
-  }
-
-  function buildMinimapCache() {
-    const size = minimapCache.width;
-    const scale = size / Math.max(MAP_W, MAP_H);
-
-    miniCacheCtx.clearRect(0, 0, size, size);
-    miniCacheCtx.fillStyle = "rgba(3,8,14,.82)";
-    miniCacheCtx.fillRect(0, 0, size, size);
-
-    for (let y = 0; y < MAP_H; y++) {
-      for (let x = 0; x < MAP_W; x++) {
-        const cell = Number(MAP[y][x]);
-
-        miniCacheCtx.fillStyle = cell === 0
-          ? "rgba(0,229,255,.07)"
-          : cell === 1 ? "rgba(120,80,45,.85)"
-          : cell === 2 ? "rgba(0,150,220,.85)"
-          : "rgba(90,100,115,.85)";
-
-        miniCacheCtx.fillRect(x * scale, y * scale, scale - 1, scale - 1);
-      }
-    }
-  }
-
-  function resize() {
-    W = view.width = Math.max(320, Math.floor(window.innerWidth));
-    H = view.height = Math.max(240, Math.floor(window.innerHeight));
-
-    RENDER_H = Math.max(180, Math.round(RENDER_W * H / W));
-    buffer.width = RENDER_W;
-    buffer.height = RENDER_H;
-
-    viewCtx.imageSmoothingEnabled = false;
-    createBackgroundGradients();
-  }
-
-  function isWall(x, y) {
-    if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) return true;
-    return MAP[Math.floor(y)][Math.floor(x)] !== "0";
-  }
-
-  function collidesWithWall(x, y, radius) {
-    const minX = Math.floor(x - radius);
-    const maxX = Math.floor(x + radius);
-    const minY = Math.floor(y - radius);
-    const maxY = Math.floor(y + radius);
-
-    for (let tileY = minY; tileY <= maxY; tileY++) {
-      for (let tileX = minX; tileX <= maxX; tileX++) {
-        if (tileX < 0 || tileY < 0 ||
-            tileX >= MAP_W || tileY >= MAP_H ||
-            MAP[tileY][tileX] !== "0") {
-          const closestX = Math.max(tileX, Math.min(x, tileX + 1));
-          const closestY = Math.max(tileY, Math.min(y, tileY + 1));
-          const dx = x - closestX;
-          const dy = y - closestY;
-
-          if (dx * dx + dy * dy < radius * radius) return true;
-        }
-      }
-    }
-
-    return false;
-  }
-
-  function canMove(x, y) {
-    return !collidesWithWall(x, y, player.radius);
-  }
-
-  function updateHUD() {
-    if (score !== displayedScore) {
-      scoreEl.textContent = score;
-      displayedScore = score;
-    }
-
-    if (health !== displayedHealth) {
-      healthEl.textContent = health;
-      displayedHealth = health;
-    }
-
-    if (ammo !== displayedAmmo) {
-      ammoEl.textContent = ammo;
-      displayedAmmo = ammo;
-    }
-  }
-
-  function spawnEnemy() {
-    for (let attempts = 0; attempts < 120; attempts++) {
-      const x = 1.5 + Math.random() * (MAP_W - 3);
-      const y = 1.5 + Math.random() * (MAP_H - 3);
-      const dx = x - player.x;
-      const dy = y - player.y;
-
-      const overlapsEnemy = enemies.some(enemy => {
-        const edx = enemy.x - x;
-        const edy = enemy.y - y;
-        return edx * edx + edy * edy < .64;
-      });
-
-      if (!isWall(x, y) &&
-          dx * dx + dy * dy >= 16 &&
-          !overlapsEnemy) {
-        enemies.push({
-          x, y,
-          health: 2,
-          speed: .75 + Math.random() * .65,
-          distanceSquared: 0
-        });
-
-        return true;
-      }
-    }
-
-    return false;
-  }
-
-  function startGame() {
-    score = 0;
-    health = 100;
-    ammo = 24;
-    enemies.length = 0;
-
-    displayedScore = -1;
-    displayedHealth = -1;
-    displayedAmmo = -1;
-
-    player.x = 1.5;
-    player.y = 1.5;
-    player.angle = 0;
-
-    for (let i = 0; i < 7; i++) spawnEnemy();
-
-    updateHUD();
-    overlay.classList.add("hidden");
-    gameOver.classList.add("hidden");
-
-    running = true;
-    lastFrameTime = performance.now();
-
-    if (animationFrameId === null) {
-      animationFrameId = requestAnimationFrame(loop);
-    }
-
-    if (view.requestPointerLock) {
-      const result = view.requestPointerLock();
-      if (result && result.catch) result.catch(() => {});
-    }
-  }
-
-  function stopGame(showStartScreen) {
-    running = false;
-
-    if (animationFrameId !== null) {
-      cancelAnimationFrame(animationFrameId);
-      animationFrameId = null;
-    }
-
-    for (const key in keys) keys[key] = false;
-
-    touchMove.active = false;
-    touchMove.id = null;
-    touchLook.active = false;
-    touchLook.id = null;
-    joystickKnob.style.transform = "translate(-50%, -50%)";
-
-    damageFlash.style.opacity = "0";
-    damageFlashUntil = 0;
-    muzzleFlashUntil = 0;
-    recoilUntil = 0;
-    hitMarkerUntil = 0;
-
-    if (showStartScreen) {
-      overlay.classList.remove("hidden");
-      gameOver.classList.add("hidden");
-    }
-
-    if (document.exitPointerLock) document.exitPointerLock();
-  }
-
-  function endGame() {
-    finalScore.textContent = score;
-    gameOver.classList.remove("hidden");
-    stopGame(false);
-  }
-
-  function castRay(cameraX, dirX, dirY, planeX, planeY) {
-    const rayX = dirX + planeX * cameraX;
-    const rayY = dirY + planeY * cameraX;
-
-    let mapX = Math.floor(player.x);
-    let mapY = Math.floor(player.y);
-
-    const deltaDistX = Math.abs(rayX) < 1e-8 ? 1e30 : Math.abs(1 / rayX);
-    const deltaDistY = Math.abs(rayY) < 1e-8 ? 1e30 : Math.abs(1 / rayY);
-
-    let stepX, stepY, sideDistX, sideDistY;
-
-    if (rayX < 0) {
-      stepX = -1;
-      sideDistX = (player.x - mapX) * deltaDistX;
-    } else {
-      stepX = 1;
-      sideDistX = (mapX + 1 - player.x) * deltaDistX;
-    }
-
-    if (rayY < 0) {
-      stepY = -1;
-      sideDistY = (player.y - mapY) * deltaDistY;
-    } else {
-      stepY = 1;
-      sideDistY = (mapY + 1 - player.y) * deltaDistY;
-    }
-
-    let side = 0;
-    let wallType = 1;
-    let hit = false;
-    let iterations = 0;
-    const maxIterations = MAP_W * MAP_H;
-
-    while (!hit && iterations++ < maxIterations) {
-      if (sideDistX < sideDistY) {
-        sideDistX += deltaDistX;
-        mapX += stepX;
-        side = 0;
-      } else {
-        sideDistY += deltaDistY;
-        mapY += stepY;
-        side = 1;
-      }
-
-      if (mapX < 0 || mapY < 0 || mapX >= MAP_W || mapY >= MAP_H) break;
-
-      const cell = Number(MAP[mapY][mapX]);
-      if (cell > 0) {
-        wallType = cell;
-        hit = true;
-      }
-    }
-
-    const perpDist = Math.max(.05, side === 0
-      ? sideDistX - deltaDistX
-      : sideDistY - deltaDistY);
-
-    let wallX = side === 0
-      ? player.y + perpDist * rayY
-      : player.x + perpDist * rayX;
-
-    wallX -= Math.floor(wallX);
-
-    rayResult.distance = perpDist;
-    rayResult.wallX = wallX;
-    rayResult.texture = textures[wallType - 1];
-    rayResult.side = side;
-
-    return rayResult;
-  }
-
-  function getWallDistance(dirX, dirY) {
-    let mapX = Math.floor(player.x);
-    let mapY = Math.floor(player.y);
-
-    const deltaDistX = Math.abs(dirX) < 1e-8 ? 1e30 : Math.abs(1 / dirX);
-    const deltaDistY = Math.abs(dirY) < 1e-8 ? 1e30 : Math.abs(1 / dirY);
-
-    const stepX = dirX < 0 ? -1 : 1;
-    const stepY = dirY < 0 ? -1 : 1;
-
-    let sideDistX = dirX < 0
-      ? (player.x - mapX) * deltaDistX
-      : (mapX + 1 - player.x) * deltaDistX;
-
-    let sideDistY = dirY < 0
-      ? (player.y - mapY) * deltaDistY
-      : (mapY + 1 - player.y) * deltaDistY;
-
-    for (let steps = 0; steps < 64; steps++) {
-      let side;
-
-      if (sideDistX < sideDistY) {
-        sideDistX += deltaDistX;
-        mapX += stepX;
-        side = 0;
-      } else {
-        sideDistY += deltaDistY;
-        mapY += stepY;
-        side = 1;
-      }
-
-      if (mapX < 0 || mapY < 0 || mapX >= MAP_W || mapY >= MAP_H) {
-        return Infinity;
-      }
-
-      if (MAP[mapY][mapX] !== "0") {
-        return side === 0
-          ? sideDistX - deltaDistX
-          : sideDistY - deltaDistY;
-      }
-    }
-
-    return Infinity;
-  }
-
-  function shoot() {
-    if (!running || ammo <= 0) return;
-
-    ammo--;
-    updateHUD();
-
-    const now = performance.now();
-    muzzleFlashUntil = now + 70;
-    recoilUntil = now + 110;
-
-    const dirX = Math.cos(player.angle);
-    const dirY = Math.sin(player.angle);
-    const wallDistance = getWallDistance(dirX, dirY);
-
-    let target = null;
-    let bestDistance = Infinity;
-
-    for (const enemy of enemies) {
-      const dx = enemy.x - player.x;
-      const dy = enemy.y - player.y;
-
-      const along = dx * dirX + dy * dirY;
-
-      if (along <= 0 || along >= wallDistance) continue;
-
-      const perpendicular = Math.abs(dx * dirY - dy * dirX);
-
-      if (perpendicular < .45 && along < bestDistance) {
-        target = enemy;
-        bestDistance = along;
-      }
-    }
-
-    if (target) {
-      hitMarkerUntil = performance.now() + 140;
-      target.health--;
-
-      if (target.health <= 0) {
-        enemies.splice(enemies.indexOf(target), 1);
-        score++;
-        ammo = Math.min(24, ammo + 2);
-        updateHUD();
-
-        if (enemies.length < MAX_ENEMIES) spawnEnemy();
-      }
-    }
-  }
-
-  function update(dt) {
-    if (!running) return;
-
-    let forward = 0;
-    let strafe = 0;
-
-    if (keys.w) forward += 1;
-    if (keys.s) forward -= 1;
-    if (keys.a) strafe -= 1;
-    if (keys.d) strafe += 1;
-
-    if (touchMove.active) {
-      const dx = touchMove.x - touchMove.centerX;
-      const dy = touchMove.y - touchMove.centerY;
-      const strength = Math.min(1, Math.hypot(dx, dy) / 55);
-
-      if (strength > .1) {
-        const angle = Math.atan2(dy, dx);
-        forward += -Math.sin(angle) * strength;
-        strafe += Math.cos(angle) * strength;
-      }
-    }
-
-    if (forward !== 0 || strafe !== 0) {
-      const length = Math.hypot(forward, strafe);
-      forward /= length;
-      strafe /= length;
-
-      const speed = player.speed * (keys.shift ? player.sprint : 1);
-      const cos = Math.cos(player.angle);
-      const sin = Math.sin(player.angle);
-
-      const moveX = (cos * forward - sin * strafe) * speed * dt;
-      const moveY = (sin * forward + cos * strafe) * speed * dt;
-
-      if (canMove(player.x + moveX, player.y)) player.x += moveX;
-      if (canMove(player.x, player.y + moveY)) player.y += moveY;
-    }
-
-    for (let i = enemies.length - 1; i >= 0; i--) {
-      const enemy = enemies[i];
-      const dx = player.x - enemy.x;
-      const dy = player.y - enemy.y;
-      const distanceSquared = dx * dx + dy * dy;
-      const distance = Math.sqrt(distanceSquared) || 1;
-
-      const nx = enemy.x + (dx / distance) * enemy.speed * dt;
-      const ny = enemy.y + (dy / distance) * enemy.speed * dt;
-
-      if (!isWall(nx, enemy.y)) enemy.x = nx;
-      if (!isWall(enemy.x, ny)) enemy.y = ny;
-
-      const postDx = player.x - enemy.x;
-      const postDy = player.y - enemy.y;
-      const postDistanceSquared = postDx * postDx + postDy * postDy;
-
-      if (postDistanceSquared < .49) {
-        health -= 12;
-        updateHUD();
-
-        damageFlashUntil = performance.now() + 140;
-        damageFlash.style.opacity = ".9";
-
-        enemies.splice(i, 1);
-
-        if (health <= 0) {
-          endGame();
-          return;
-        }
-      }
-    }
-
-    if (damageFlashUntil && performance.now() >= damageFlashUntil) {
-      damageFlash.style.opacity = "0";
-      damageFlashUntil = 0;
-    }
-  }
-
-  function renderWalls() {
-    bctx.fillStyle = ceilingGradient;
-    bctx.fillRect(0, 0, RENDER_W, RENDER_H / 2);
-
-    bctx.fillStyle = floorGradient;
-    bctx.fillRect(0, RENDER_H / 2, RENDER_W, RENDER_H / 2);
-
-    const dirX = Math.cos(player.angle);
-    const dirY = Math.sin(player.angle);
-    const planeLength = Math.tan(FOV / 2);
-    const planeX = -dirY * planeLength;
-    const planeY = dirX * planeLength;
-
-    for (let x = 0; x < RENDER_W; x++) {
-      const cameraX = 2 * x / RENDER_W - 1;
-      const ray = castRay(cameraX, dirX, dirY, planeX, planeY);
-
-      const rayDistance = ray.distance;
-      const rayWallX = ray.wallX;
-      const rayTexture = ray.texture;
-      const raySide = ray.side;
-
-      zBuffer[x] = rayDistance;
-
-      const lineHeight = RENDER_H / rayDistance;
-      const drawStart = Math.max(0, (RENDER_H - lineHeight) / 2);
-      const drawEnd = Math.min(RENDER_H, (RENDER_H + lineHeight) / 2);
-      const textureX = Math.min(TEX_SIZE - 1, Math.floor(rayWallX * TEX_SIZE));
-
-      bctx.drawImage(
-        rayTexture,
-        textureX, 0, 1, TEX_SIZE,
-        x, drawStart, 1, drawEnd - drawStart
-      );
-
-      const shade = Math.min(.68, rayDistance / 18);
-      const sideShade = raySide === 1 ? .15 : 0;
-
-      bctx.fillStyle = `rgba(2,6,12,${shade + sideShade})`;
-      bctx.fillRect(x, drawStart, 1, drawEnd - drawStart);
-    }
-  }
-
-  function renderEnemies() {
-    sortedEnemies.length = 0;
-
-    for (const enemy of enemies) {
-      const dx = enemy.x - player.x;
-      const dy = enemy.y - player.y;
-      enemy.distanceSquared = dx * dx + dy * dy;
-      sortedEnemies.push(enemy);
-    }
-
-    sortedEnemies.sort((a, b) => b.distanceSquared - a.distanceSquared);
-
-    const dirX = Math.cos(player.angle);
-    const dirY = Math.sin(player.angle);
-    const planeLength = Math.tan(FOV / 2);
-    const planeX = -dirY * planeLength;
-    const planeY = dirX * planeLength;
-    const invDet = 1 / (planeX * dirY - dirX * planeY);
-
-    for (const enemy of sortedEnemies) {
-      const dx = enemy.x - player.x;
-      const dy = enemy.y - player.y;
-
-      const transformX = invDet * (dirY * dx - dirX * dy);
-      const transformY = invDet * (-planeY * dx + planeX * dy);
-
-      if (transformY <= .2) continue;
-
-      const screenX = Math.floor((RENDER_W / 2) * (1 + transformX / transformY));
-      const spriteHeight = Math.abs(RENDER_H / transformY) * .8;
-      const spriteWidth = spriteHeight;
-
-      const drawStartY = -spriteHeight / 2 + RENDER_H / 2;
-      const drawEndY = spriteHeight / 2 + RENDER_H / 2;
-      const drawStartX = -spriteWidth / 2 + screenX;
-      const drawEndX = spriteWidth / 2 + screenX;
-
-      for (let x = Math.max(0, Math.floor(drawStartX)); x < Math.min(RENDER_W, drawEndX); x++) {
-        if (transformY >= zBuffer[x]) continue;
-
-        const texX = Math.min(
-          TEX_SIZE - 1,
-          Math.max(0, Math.floor(((x - drawStartX) * TEX_SIZE) / spriteWidth))
-        );
-
-        bctx.drawImage(
-          enemySprite,
-          texX, 0, 1, TEX_SIZE,
-          x, drawStartY, 1, drawEndY - drawStartY
-        );
-      }
-    }
-  }
-
-  function renderWeapon() {
-    const now = performance.now();
-    const bob = Math.sin(now / 130) * 4;
-    const recoil = now < recoilUntil ? 14 : 0;
-    const baseX = RENDER_W / 2;
-    const baseY = RENDER_H + bob + recoil;
-
-    bctx.fillStyle = "#171d26";
-    bctx.beginPath();
-    bctx.moveTo(baseX - 24, baseY);
-    bctx.lineTo(baseX - 13, baseY - 95);
-    bctx.lineTo(baseX + 13, baseY - 95);
-    bctx.lineTo(baseX + 24, baseY);
-    bctx.closePath();
-    bctx.fill();
-
-    bctx.fillStyle = "#00e5ff";
-    bctx.fillRect(baseX - 5, baseY - 108, 10, 17);
-
-    if (now < muzzleFlashUntil) {
-      bctx.fillStyle = "rgba(255,235,140,.9)";
-      bctx.beginPath();
-      bctx.arc(baseX, baseY - 115, 13, 0, Math.PI * 2);
-      bctx.fill();
-
-      bctx.fillStyle = "rgba(255,255,255,.8)";
-      bctx.beginPath();
-      bctx.arc(baseX, baseY - 115, 6, 0, Math.PI * 2);
-      bctx.fill();
-    }
-
-    if (now < hitMarkerUntil) {
-      bctx.strokeStyle = "rgba(255,70,100,.95)";
-      bctx.lineWidth = 3;
-      bctx.beginPath();
-      bctx.moveTo(baseX - 12, RENDER_H / 2 - 12);
-      bctx.lineTo(baseX + 12, RENDER_H / 2 + 12);
-      bctx.moveTo(baseX + 12, RENDER_H / 2 - 12);
-      bctx.lineTo(baseX - 12, RENDER_H / 2 + 12);
-      bctx.stroke();
-    }
-  }
-
-  function renderMinimap() {
-    mini.clearRect(0, 0, minimap.width, minimap.height);
-    mini.drawImage(minimapCache, 0, 0);
-
-    const scale = minimap.width / Math.max(MAP_W, MAP_H);
-
-    mini.fillStyle = "#ff2f5e";
-
-    for (const enemy of enemies) {
-      mini.beginPath();
-      mini.arc(enemy.x * scale, enemy.y * scale, 5, 0, Math.PI * 2);
-      mini.fill();
-    }
-
-    mini.strokeStyle = "#00e5ff";
-    mini.lineWidth = 2;
-    mini.beginPath();
-    mini.moveTo(player.x * scale, player.y * scale);
-    mini.lineTo(
-      (player.x + Math.cos(player.angle) * 2) * scale,
-      (player.y + Math.sin(player.angle) * 2) * scale
-    );
-    mini.stroke();
-
-    mini.fillStyle = "#00e5ff";
-    mini.beginPath();
-    mini.arc(player.x * scale, player.y * scale, 6, 0, Math.PI * 2);
-    mini.fill();
-  }
-
-  function render() {
-    renderWalls();
-    renderEnemies();
-    renderWeapon();
-    renderMinimap();
-
-    viewCtx.imageSmoothingEnabled = false;
-    viewCtx.drawImage(buffer, 0, 0, W, H);
-  }
-
-  function loop(timestamp) {
-    if (!running) {
-      animationFrameId = null;
-      return;
-    }
-
-    const dt = Math.min(.1, Math.max(0, (timestamp - lastFrameTime) / 1000));
-    lastFrameTime = timestamp;
-
-    update(dt);
-    render();
-
-    animationFrameId = requestAnimationFrame(loop);
-  }
-
-  window.addEventListener("resize", resize);
-
-  window.addEventListener("keydown", event => {
-    const key = event.code.replace("Key", "").toLowerCase();
-
-    if (key in keys) keys[key] = true;
-
-    if (event.code === "ShiftLeft" || event.code === "ShiftRight") {
-      keys.shift = true;
-    }
-
-    if (event.code === "Space") event.preventDefault();
-  });
-
-  window.addEventListener("keyup", event => {
-    const key = event.code.replace("Key", "").toLowerCase();
-
-    if (key in keys) keys[key] = false;
-
-    if (event.code === "ShiftLeft" || event.code === "ShiftRight") {
-      keys.shift = false;
-    }
-  });
-
-  window.addEventListener("blur", () => {
-    for (const key in keys) keys[key] = false;
-
-    if (running) stopGame(true);
-  });
-
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden && running) stopGame(true);
-  });
-
-  view.addEventListener("mousemove", event => {
-    if (document.pointerLockElement !== view) return;
-    player.angle += event.movementX * .0028;
-  });
-
-  view.addEventListener("mousedown", event => {
-    if (event.button === 2) {
-      event.preventDefault();
-      shoot();
-    }
-  });
-
-  view.addEventListener("contextmenu", event => event.preventDefault());
-
-  document.addEventListener("pointerlockchange", () => {
-    if (!document.pointerLockElement && running) {
-      stopGame(true);
-    }
-  });
-
-  function isTouchDevice() {
-    return "ontouchstart" in window || navigator.maxTouchPoints > 0;
-  }
-
-  function handleJoystickStart(event) {
-    for (const touch of event.changedTouches) {
-      if (touchMove.active) continue;
-
-      const rect = joystick.getBoundingClientRect();
-
-      touchMove.active = true;
-      touchMove.id = touch.identifier;
-      touchMove.centerX = rect.left + rect.width / 2;
-      touchMove.centerY = rect.top + rect.height / 2;
-      touchMove.x = touch.clientX;
-      touchMove.y = touch.clientY;
-    }
-
-    event.preventDefault();
-  }
-
-  function handleJoystickMove(event) {
-    for (const touch of event.changedTouches) {
-      if (!touchMove.active || touch.identifier !== touchMove.id) continue;
-
-      touchMove.x = touch.clientX;
-      touchMove.y = touch.clientY;
-
-      const dx = touchMove.x - touchMove.centerX;
-      const dy = touchMove.y - touchMove.centerY;
-      const distance = Math.hypot(dx, dy);
-      const max = 55;
-
-      if (distance > max) {
-        touchMove.x = touchMove.centerX + (dx / distance) * max;
-        touchMove.y = touchMove.centerY + (dy / distance) * max;
-      }
-
-      joystickKnob.style.transform = `translate(calc(-50% + ${touchMove.x - touchMove.centerX}px), calc(-50% + ${touchMove.y - touchMove.centerY}px))`;
-    }
-
-    event.preventDefault();
-  }
-
-  function handleJoystickEnd(event) {
-    for (const touch of event.changedTouches) {
-      if (touch.identifier !== touchMove.id) continue;
-
-      touchMove.active = false;
-      touchMove.id = null;
-      joystickKnob.style.transform = "translate(-50%, -50%)";
-    }
-
-    event.preventDefault();
-  }
-
-  function handleLookStart(event) {
-    for (const touch of event.changedTouches) {
-      if (touchLook.active) continue;
-
-      touchLook.active = true;
-      touchLook.id = touch.identifier;
-      touchLook.lastX = touch.clientX;
-    }
-
-    event.preventDefault();
-  }
-
-  function handleLookMove(event) {
-    for (const touch of event.changedTouches) {
-      if (!touchLook.active || touch.identifier !== touchLook.id) continue;
-
-      player.angle += (touch.clientX - touchLook.lastX) * .006;
-      touchLook.lastX = touch.clientX;
-    }
-
-    event.preventDefault();
-  }
-
-  function handleLookEnd(event) {
-    for (const touch of event.changedTouches) {
-      if (touch.identifier !== touchLook.id) continue;
-
-      touchLook.active = false;
-      touchLook.id = null;
-    }
-
-    event.preventDefault();
-  }
-
-  if (isTouchDevice()) {
-    joystick.addEventListener("touchstart", handleJoystickStart, { passive: false });
-    joystick.addEventListener("touchmove", handleJoystickMove, { passive: false });
-    joystick.addEventListener("touchend", handleJoystickEnd, { passive: false });
-    joystick.addEventListener("touchcancel", handleJoystickEnd, { passive: false });
-
-    view.addEventListener("touchstart", handleLookStart, { passive: false });
-    view.addEventListener("touchmove", handleLookMove, { passive: false });
-    view.addEventListener("touchend", handleLookEnd, { passive: false });
-    view.addEventListener("touchcancel", handleLookEnd, { passive: false });
-
-    fireButton.addEventListener("touchstart", event => {
-      event.preventDefault();
-      shoot();
-    }, { passive: false });
-  }
-
-  document.getElementById("start").addEventListener("click", startGame);
-  document.getElementById("restart").addEventListener("click", startGame);
-
-  textures.push(makeTexture(1), makeTexture(2), makeTexture(3));
-  makeEnemySprite();
-
-  resize();
-  buildMinimapCache();
+(function(){
+"use strict";
+const MAP_S=["################","#..............#","#.##....3...22.#","#.#.....3......#","#.#..11.....#..#","#....1......#..#","#..3333..2.....#","#..........##..#","#.....2.....#..#","#.##........#..#","#.#....333.....#","#.#............#","#...22.....3...#","#......1.......#","#.3....1....2..#","################"];
+const MW=16,MH=16,map=new Uint8Array(MW*MH);
+for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const c=MAP_S[y][x];map[y*MW+x]=c==="#"?1:c==="."?0:+c;}
+const T=64;
+const pack=(r,g,b)=>((255<<24)|(b<<16)|(g<<8)|r)>>>0;
+const rnd=(x,y)=>{let n=Math.sin(x*12.9898+y*78.233)*43758.5453;return n-Math.floor(n);};
+function mkTex(fn){const a=new Uint32Array(T*T);for(let y=0;y<T;y++)for(let x=0;x<T;x++)a[y*T+x]=fn(x,y);return a;}
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const texBrick=mkTex((x,y)=>{const row=y>>4,off=(row&1)*16;const m=(y&15)<2||((x+off)&31)<2;const n=rnd(x>>1,y>>1)*30;
+ return m?pack(150,145,135):pack(clamp(150+n,0,255),clamp(60+n*.4,0,255),clamp(45+n*.3,0,255));});
+const texNeon=mkTex((x,y)=>{const e=x<3||x>60||y<3||y>60;const s=(y%16)<2&&x>6&&x<58;
+ if(e)return pack(30,40,60);if(s)return pack(0,230,255);const n=rnd(x,y)*12;return pack(18+n,24+n,44+n);});
+const texConc=mkTex((x,y)=>{const n=rnd(x,y)*40+rnd(x>>2,y>>2)*30;const v=clamp(100+n,0,255);const seam=(x&31)===0||(y&31)===0;return seam?pack(70,70,74):pack(v,v,v+4);});
+const texs=[null,texBrick,texNeon,texConc];
+const ST=32,enemyTex=new Uint32Array(ST*ST);
+for(let y=0;y<ST;y++)for(let x=0;x<ST;x++){let c=0;const dx=x-16,dy=y-16;
+ if(y>=2&&y<10&&dx*dx+(y-6)*(y-6)<20)c=pack(200,60,60);
+ else if(y>=10&&y<24&&Math.abs(dx)<(y<14?8:6))c=pack(120,20,150);
+ else if(y>=24&&(Math.abs(dx-4)<3||Math.abs(dx+4)<3))c=pack(70,20,90);
+ if(c&&y>=5&&y<=6&&(Math.abs(dx)===2))c=pack(255,255,0);
+ enemyTex[y*ST+x]=c;}
+const FOV=Math.PI/3,PL=Math.tan(FOV/2),RW=420,SPEED=5.6,SPRINT=1.8,R=0.22;
+const view=document.getElementById("view"),vctx=view.getContext("2d");
+const buf=document.createElement("canvas"),bctx=buf.getContext("2d");
+let RH=240,img,px32,zbuf=new Float32Array(RW),bg=new Uint32Array(1),focal=(RW/2)/PL;
+function resize(){const dpr=Math.min(window.devicePixelRatio||1,2);view.width=innerWidth*dpr;view.height=innerHeight*dpr;
+ RH=Math.max(120,Math.round(RW*innerHeight/innerWidth));buf.width=RW;buf.height=RH;img=bctx.createImageData(RW,RH);px32=new Uint32Array(img.data.buffer);
+ bg=new Uint32Array(RH);const h=RH/2;
+ for(let y=0;y<RH;y++){let r,g,b;if(y<h){const t=y/h;r=10+20*t;g=12+22*t;b=30+40*t;}else{const t=(y-h)/h;r=45*(1-t)+20*t*.3+10;g=40*(1-t)+12;b=50*(1-t)+16;}
+  bg[y]=pack(r|0,g|0,b|0);}
+ vctx.imageSmoothingEnabled=false;}
+addEventListener("resize",resize);resize();
+const mm=document.getElementById("mini"),mctx=mm.getContext("2d"),MS=6;
+const mmCache=document.createElement("canvas");mmCache.width=MW*MS;mmCache.height=MH*MS;
+{const c=mmCache.getContext("2d");for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){c.fillStyle=map[y*MW+x]?"#58a":"#112";c.fillRect(x*MS,y*MS,MS,MS);}}
+const P={x:1.5,y:1.5,a:0,pitch:0,hp:100,ammo:30,score:0};
+const MAXAMMO=60,lootTex={a:new Uint32Array(1024),h:new Uint32Array(1024)};
+for(let y=0;y<32;y++)for(let x=0;x<32;x++){const e=x<3||x>28||y<3||y>28;
+ if(x>=2&&x<30&&y>=2&&y<30){lootTex.a[y*32+x]=e?pack(90,70,0):((x>>3)&1&&y>12&&y<20?pack(60,40,0):pack(255,200,30));
+ const cr=(Math.abs(x-16)<4&&y>7&&y<25)||(Math.abs(y-16)<4&&x>7&&x<25);lootTex.h[y*32+x]=e?pack(230,230,230):cr?pack(230,30,50):pack(245,245,245);}}
+let enemies=[],sorted=[],running=false,over=false,last=0,spawnT=0,ammoT=0,lootT=8,loot=[],hitT=-1e4,shotT=-1e4,raf=0;
+const keys={};
+const $=id=>document.getElementById(id);
+const solid=(x,y)=>x<0||y<0||x>=MW||y>=MH||map[(y|0)*MW+(x|0)]!==0;
+function spawnEnemy(){for(let i=0;i<100;i++){const x=1+Math.random()*(MW-2),y=1+Math.random()*(MH-2);
+ if(solid(x,y))continue;const dx=x-P.x,dy=y-P.y;if(dx*dx+dy*dy<36)continue;enemies.push({x,y,hp:2,flash:0});return true;}return false;}
+function reset(){P.x=1.5;P.y=1.5;P.a=0.6;P.hp=100;P.ammo=30;P.score=0;enemies=[];loot=[];lootT=8;P.pitch=0;over=false;spawnT=0;for(let i=0;i<3;i++)spawnEnemy();hud();}
+function hud(){$("sc").textContent="Score "+P.score;$("hp").textContent="HP "+Math.max(0,Math.ceil(P.hp));$("am").textContent="Ammo "+P.ammo;}
+function getWallDistance(dx,dy){let mx=P.x|0,my=P.y|0;const ddx=Math.abs(1/(dx||1e-9)),ddy=Math.abs(1/(dy||1e-9));
+ let sx,sy,sdx,sdy;if(dx<0){sx=-1;sdx=(P.x-mx)*ddx}else{sx=1;sdx=(mx+1-P.x)*ddx}
+ if(dy<0){sy=-1;sdy=(P.y-my)*ddy}else{sy=1;sdy=(my+1-P.y)*ddy}
+ let side=0;for(let i=0;i<64;i++){if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}
+  if(mx<0||my<0||mx>=MW||my>=MH||map[my*MW+mx])break;}
+ return side===0?sdx-ddx:sdy-ddy;}
+function shoot(){if(!running||P.ammo<=0)return;P.ammo--;shotT=performance.now();
+ P.pitchAng=Math.atan2(P.pitch*RH,focal);const dx=Math.cos(P.a),dy=Math.sin(P.a),wd=getWallDistance(dx,dy);let best=null,bt=1e9;
+ for(const e of enemies){const ex=e.x-P.x,ey=e.y-P.y,t=ex*dx+ey*dy;if(t<=0||t>=wd||t>=bt)continue;
+  if(Math.abs(ex*dy-ey*dx)<0.35){const hh=Math.tan(P.pitchAng||0)*t;if(hh>-0.5&&hh<0.45){best=e;bt=t;}}}
+ if(best){best.hp--;best.flash=performance.now();if(best.hp<=0){enemies.splice(enemies.indexOf(best),1);P.score+=100;P.ammo=Math.max(P.ammo,30);if(Math.random()<0.35)dropLoot(best.x,best.y,Math.random()<0.65?'a':'h');}}
+ hud();}
+function move(dt,fx,fy,sprint){const l=Math.hypot(fx,fy);if(l<0.01)return;if(l>1){fx/=l;fy/=l;}
+ const sp=SPEED*(sprint?SPRINT:1)*dt,ca=Math.cos(P.a),sa=Math.sin(P.a);
+ const vx=(ca*fy-sa*fx)*sp,vy=(sa*fy+ca*fx)*sp;
+ const nx=P.x+vx;if(!solid(nx+Math.sign(vx)*R,P.y-R)&&!solid(nx+Math.sign(vx)*R,P.y+R))P.x=nx;
+ const ny=P.y+vy;if(!solid(P.x-R,ny+Math.sign(vy)*R)&&!solid(P.x+R,ny+Math.sign(vy)*R))P.y=ny;}
+function dropLoot(x,y,t){if(loot.length>=5)return;if(solid(x,y))return;loot.push({x,y,t});}
+function spawnLoot(){const t=(P.ammo<12||Math.random()<0.6)?"a":"h";
+ for(let i=0;i<60;i++){const x=1+Math.random()*(MW-2),y=1+Math.random()*(MH-2);if(solid(x,y))continue;dropLoot(x,y,t);return;}}
+const joy={x:0,y:0,id:null},look={id:null,x:0,y:0};
+function update(dt,now){
+ let fx=joy.x,fy=-joy.y;
+ if(keys.KeyW)fy+=1;if(keys.KeyS)fy-=1;if(keys.KeyD)fx+=1;if(keys.KeyA)fx-=1;
+ move(dt,fx,fy,keys.ShiftLeft||keys.ShiftRight);
+ if(keys.ArrowUp)P.pitch=Math.min(0.4,P.pitch+1.2*dt);if(keys.ArrowDown)P.pitch=Math.max(-0.4,P.pitch-1.2*dt);
+ if(keys.ArrowLeft)P.a-=2.5*dt;if(keys.ArrowRight)P.a+=2.5*dt;
+ spawnT+=dt;if(spawnT>2){spawnT=0;if(enemies.length<10)spawnEnemy();}
+ lootT-=dt;if(lootT<=0){lootT=12+Math.random()*10;if(loot.length<3)spawnLoot();}
+ for(let i=loot.length-1;i>=0;i--){const l=loot[i];if((l.x-P.x)**2+(l.y-P.y)**2<0.36){
+  if(l.t==="a"){P.ammo=Math.min(MAXAMMO,P.ammo+15);}else{P.hp=Math.min(100,P.hp+30);}loot.splice(i,1);hud();}}
+ let dmg=0;
+ for(const e of enemies){const dx=P.x-e.x,dy=P.y-e.y,d2=dx*dx+dy*dy;if(d2>0.09){const d=Math.sqrt(d2),s=1.6*dt;
+   const nx=e.x+dx/d*s,ny=e.y+dy/d*s;if(!solid(nx,e.y))e.x=nx;if(!solid(e.x,ny))e.y=ny;}
+  if(d2<0.45)dmg+=18*dt;}
+ if(dmg>0){P.hp-=dmg;hitT=now;hud();if(P.hp<=0)endGame();}}
+function endGame(){over=true;running=false;if(document.pointerLockElement)document.exitPointerLock();
+ $("final").textContent="Score: "+P.score;$("gameOver").classList.remove("hidden");}
+function render(now){
+ const dirX=Math.cos(P.a),dirY=Math.sin(P.a),plX=-dirY*PL,plY=dirX*PL,W=RW,H=RH,half=H>>1;
+ const shift=Math.round(P.pitch*H),hz=half+shift;
+ for(let y=0;y<H;y++){px32.fill(bg[clamp(y-shift,0,H-1)],y*W,y*W+W);}
+ for(let x=0;x<W;x++){const cx=2*x/W-1,rdx=dirX+plX*cx,rdy=dirY+plY*cx;
+  let mx=P.x|0,my=P.y|0;const ddx=Math.abs(1/(rdx||1e-9)),ddy=Math.abs(1/(rdy||1e-9));let sx,sy,sdx,sdy;
+  if(rdx<0){sx=-1;sdx=(P.x-mx)*ddx}else{sx=1;sdx=(mx+1-P.x)*ddx}
+  if(rdy<0){sy=-1;sdy=(P.y-my)*ddy}else{sy=1;sdy=(my+1-P.y)*ddy}
+  let side=0,tile=1;
+  for(let i=0;i<64;i++){if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}
+   if(mx<0||my<0||mx>=MW||my>=MH){tile=1;break}tile=map[my*MW+mx];if(tile)break;}
+  const pd=Math.max(0.05,side===0?sdx-ddx:sdy-ddy);zbuf[x]=pd;
+  let wx=side===0?P.y+pd*rdy:P.x+pd*rdx;wx-=Math.floor(wx);
+  let tx=(wx*T)|0;if((side===0&&rdx>0)||(side===1&&rdy<0))tx=T-1-tx;
+  const lh=focal/pd;let y0=Math.floor(hz-lh/2),y1=Math.floor(hz+lh/2);
+  const tex=texs[tile]||texBrick,step=T/lh;let tp=0;if(y0<0){tp=-y0*step;y0=0;}if(y1>=H)y1=H-1;
+  const sh=(1/(1+pd*0.22))*(side?0.7:1);
+  for(let y=y0;y<=y1;y++){const c=tex[((tp&63)<<6)+tx];tp+=step;
+   px32[y*W+x]=(255<<24)|(((c>>16&255)*sh|0)<<16)|(((c>>8&255)*sh|0)<<8)|((c&255)*sh|0);}}
+ sorted.length=0;for(const e of enemies){e.d2=(e.x-P.x)**2+(e.y-P.y)**2;sorted.push(e);}
+ for(const e of loot){e.d2=(e.x-P.x)**2+(e.y-P.y)**2;sorted.push(e);}
+ sorted.sort((a,b)=>b.d2-a.d2);
+ const inv=1/(plX*dirY-dirX*plY);
+ for(const e of sorted){const dx=e.x-P.x,dy=e.y-P.y,tx=inv*(dirY*dx-dirX*dy),ty=inv*(-plY*dx+plX*dy);if(ty<0.15)continue;
+  const sxc=(W/2)*(1+tx/ty),isL=!!e.t,size=focal/ty*(isL?0.4:0.9),x0=Math.floor(sxc-size/2),x1=Math.floor(sxc+size/2);
+  const yb=Math.floor(hz+focal/ty/2-(isL?size*(0.15+0.1*Math.sin(now/300+e.x)):0)),yt=yb-Math.floor(size),sh=Math.min(1,1/(1+Math.sqrt(e.d2)*0.18)),fl=now-e.flash<120;
+  for(let x=Math.max(0,x0);x<=Math.min(W-1,x1);x++){if(ty>=zbuf[x])continue;const u=((x-x0)/size*ST)|0;
+   for(let y=Math.max(0,yt);y<=Math.min(H-1,yb);y++){const v=((y-yt)/size*ST)|0;const c=(isL?lootTex[e.t]:enemyTex)[(v&31)*ST+(u&31)];if(!c)continue;
+    px32[y*W+x]=fl?pack(255,255,255):(255<<24)|(((c>>16&255)*sh|0)<<16)|(((c>>8&255)*sh|0)<<8)|((c&255)*sh|0);}}}
+ if(now-shotT<60){const cx=W>>1;for(let y=half-3;y<=half+3;y++)for(let x=cx-3;x<=cx+3;x++)px32[y*W+x]=pack(255,240,120);}
+ bctx.putImageData(img,0,0);vctx.imageSmoothingEnabled=false;vctx.drawImage(buf,0,0,view.width,view.height);
+ mctx.clearRect(0,0,96,96);mctx.drawImage(mmCache,0,0);
+ mctx.fillStyle="#f33";for(const e of enemies)mctx.fillRect(e.x*MS-2,e.y*MS-2,4,4);
+ for(const l of loot){mctx.fillStyle=l.t==="a"?"#fc3":"#fff";mctx.fillRect(l.x*MS-1.5,l.y*MS-1.5,3,3);}
+ mctx.fillStyle="#0f8";mctx.fillRect(P.x*MS-2,P.y*MS-2,4,4);
+ mctx.strokeStyle="#0f8";mctx.beginPath();mctx.moveTo(P.x*MS,P.y*MS);mctx.lineTo(P.x*MS+dirX*8,P.y*MS+dirY*8);mctx.stroke();
+ $("flash").style.opacity=Math.max(0,0.5*(1-(now-hitT)/300));}
+function loop(now){if(!running)return;let dt=(now-last)/1000;last=now;if(dt>0.1)dt=0.1;update(dt,now);if(running)render(now);raf=requestAnimationFrame(loop);}
+function run(){if(running||over)return;running=true;last=performance.now();raf=requestAnimationFrame(loop);}
+function pause(){if(!running)return;running=false;cancelAnimationFrame(raf);if(!over)$("overlay").classList.remove("hidden");}
+function begin(){$("overlay").classList.add("hidden");if(!over&&enemies.length===0&&P.score===0)reset();run();
+ if(!isTouch&&view.requestPointerLock)view.requestPointerLock();}
+const isTouch=("ontouchstart" in window)||navigator.maxTouchPoints>0;
+if(isTouch)document.body.classList.add("touch");
+$("start").addEventListener("click",begin);
+$("again").addEventListener("click",()=>{$("gameOver").classList.add("hidden");over=false;reset();$("overlay").classList.add("hidden");run();
+ if(!isTouch&&view.requestPointerLock)view.requestPointerLock();});
+addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="Space"){shoot();e.preventDefault();}});
+addEventListener("keyup",e=>{keys[e.code]=false;});
+addEventListener("blur",()=>{for(const k in keys)keys[k]=false;pause();});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pause();});
+document.addEventListener("pointerlockchange",()=>{if(!document.pointerLockElement&&!isTouch)pause();});
+document.addEventListener("mousemove",e=>{if(document.pointerLockElement===view){P.a+=e.movementX*0.0025;P.pitch=clamp(P.pitch-e.movementY*0.0012,-0.4,0.4);}});
+view.addEventListener("mousedown",e=>{if(e.button===2&&running)shoot();});
+view.addEventListener("contextmenu",e=>e.preventDefault());
+const js=$("joystick"),knob=$("knob");
+function joyMove(t){const r=js.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ let dx=(t.clientX-cx)/65,dy=(t.clientY-cy)/65;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l;}
+ joy.x=dx;joy.y=dy;knob.style.transform="translate("+dx*45+"px,"+dy*45+"px)";}
+function joyEnd(){joy.x=joy.y=0;joy.id=null;knob.style.transform="";}
+js.addEventListener("touchstart",e=>{e.preventDefault();const t=e.changedTouches[0];joy.id=t.identifier;joyMove(t);},{passive:false});
+js.addEventListener("touchmove",e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===joy.id)joyMove(t);},{passive:false});
+js.addEventListener("touchend",e=>{for(const t of e.changedTouches)if(t.identifier===joy.id)joyEnd();});
+js.addEventListener("touchcancel",joyEnd);
+view.addEventListener("touchstart",e=>{e.preventDefault();if(look.id===null){const t=e.changedTouches[0];look.id=t.identifier;look.x=t.clientX;look.y=t.clientY;}},{passive:false});
+view.addEventListener("touchmove",e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===look.id){P.a+=(t.clientX-look.x)*0.006;P.pitch=clamp(P.pitch-(t.clientY-look.y)/innerHeight*0.9,-0.4,0.4);look.x=t.clientX;look.y=t.clientY;}},{passive:false});
+const lend=e=>{for(const t of e.changedTouches)if(t.identifier===look.id)look.id=null;};
+view.addEventListener("touchend",lend);view.addEventListener("touchcancel",lend);
+let fireHeld=false,fireT=0;
+$("fire").addEventListener("touchstart",e=>{e.preventDefault();shoot();},{passive:false});
+reset();render(performance.now());
 })();
-</script>
-</body>
-</html>
+</script></body></html>
