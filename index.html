@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
@@ -50,10 +51,10 @@ small{opacity:.75}
 <canvas id="view"></canvas>
 <canvas id="mini" width="96" height="96"></canvas>
 <div id="flash"></div><div id="hitm"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div><div id="cross"><i class="v u"></i><i class="v d"></i><i class="h l"></i><i class="h r"></i><b></b></div>
-<div id="hud"><span id="sc">Score 0</span><div id="hpwrap"><div id="hpghost"></div><div id="hpfill"></div><span id="hptxt">HP 100</span></div><span id="am">Ammo 30</span><span id="gr">Nades 2</span><span id="fm">SINGLE</span><span id="ds">Dash READY</span></div>
+<div id="hud"><span id="sc">Score 0</span><div id="hpwrap"><div id="hpghost"></div><div id="hpfill"></div><span id="hptxt">HP 100</span></div><span id="am">Ammo 30</span><span id="gr">Nades 2</span><span id="fm">SINGLE</span><span id="ds">Dash READY</span><span id="ups">UPG H0 A0 D0</span></div>
 <div id="touch"><div id="joystick"><div id="knob"></div></div><div id="dash" class="tb">DASH</div><div id="mode" class="tb">MODE</div><div id="nade" class="tb">NADE</div><div id="rel" class="tb">RELOAD</div><div id="aim" class="tb">AIM</div><div id="fire" class="tb">FIRE</div></div>
 <div id="overlay"><h1>RAYSTRIKE</h1>
-<small>Desktop: WASD move, mouse look, left-click shoot, hold right-click or E to aim (1.5s), Shift sprint, R reload, G grenade, C dash, V fire mode<br>Touch: joystick left, drag screen to look, AIM toggle, NADE, DASH, MODE, RELOAD + FIRE buttons</small>
+<small>Desktop: WASD move, mouse look, left-click shoot, hold right-click or E to aim (1.5s), Shift sprint, R reload, G grenade, C dash, V fire mode<br>Touch: joystick left, drag screen to look, AIM toggle, NADE, DASH, MODE, RELOAD + FIRE buttons<br>Red = +25 max HP · Cyan = +3 magazine capacity · Orange = +1 weapon damage (stackable)</small>
 <div class="btns"><button id="start">PLAY</button><button id="setBtn1">SETTINGS</button></div></div>
 <div id="gameOver" class="hidden"><h1>GAME OVER</h1><p id="final"></p><small>Press Enter to restart</small><div class="btns"><button id="again">RESTART</button><button id="setBtn2">SETTINGS</button></div></div>
 <div id="settings" class="hidden"><h2>SETTINGS</h2><div class="row"><label>Field of view<span id="v_fov"></span></label><input type="range" id="s_fov" min="50" max="110" step="1"></div><div class="row"><label>Look sensitivity<span id="v_sens"></span></label><input type="range" id="s_sens" min="0.3" max="3" step="0.05"></div><div class="row"><label>Mobile joystick &amp; button size<span id="v_ui"></span></label><input type="range" id="s_ui" min="0.7" max="1.8" step="0.05"></div><div class="row"><label>Music volume<span id="v_music"></span></label><input type="range" id="s_music" min="0" max="1" step="0.05"></div><div class="row"><label>Sound effects volume<span id="v_sfx"></span></label><input type="range" id="s_sfx" min="0" max="1" step="0.05"></div><button id="back">BACK</button></div>
@@ -61,8 +62,9 @@ small{opacity:.75}
 (function(){
 "use strict";
 const MAP_S=["################","#..............#","#.##....3...22.#","#.#.....3......#","#.#..11.....#..#","#....1......#..#","#..3333..2.....#","#..........##..#","#.....2.....#..#","#.##........#..#","#.#....333.....#","#.#............#","#...22.....3...#","#......1.......#","#.3....1....2..#","################"];
-const MW=16,MH=16,map=new Uint8Array(MW*MH);
-for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const c=MAP_S[y][x];map[y*MW+x]=c==="#"?1:c==="."?0:+c;}
+// Double the original level in both dimensions: a 32x32 arena with the same connected layout.
+const MW=32,MH=32,map=new Uint8Array(MW*MH);
+for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const c=MAP_S[y>>1][x>>1];map[y*MW+x]=c==="#"?1:c==="."?0:+c;}
 const T=64;
 const pack=(r,g,b)=>((255<<24)|(b<<16)|(g<<8)|r)>>>0;
 const rnd=(x,y)=>{let n=Math.sin(x*12.9898+y*78.233)*43758.5453;return n-Math.floor(n);};
@@ -98,19 +100,19 @@ addEventListener("resize",resize);resize();
 const mm=document.getElementById("mini"),mctx=mm.getContext("2d"),MS=6;
 const mmCache=document.createElement("canvas");mmCache.width=MW*MS;mmCache.height=MH*MS;
 {const c=mmCache.getContext("2d");for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){c.fillStyle=map[y*MW+x]?"#58a":"#112";c.fillRect(x*MS,y*MS,MS,MS);}}
-const P={x:1.5,y:1.5,a:0,pitch:0,aim:0,hp:100,mag:12,ammo:12,reload:0,bloom:0,gren:2,score:0};
-const MAXAMMO=60,MAXG=4,lootTex={a:new Uint32Array(1024),h:new Uint32Array(1024),g:new Uint32Array(1024),x:new Uint32Array(1024)};
+const P={x:2.5,y:2.5,a:0,pitch:0,aim:0,hp:100,maxHp:100,mag:12,magCap:12,ammo:12,reload:0,bloom:0,gren:2,score:0,damage:1,upH:0,upA:0,upD:0};
+const MAXAMMO=60,MAXG=4,lootTex={a:new Uint32Array(1024),h:new Uint32Array(1024),g:new Uint32Array(1024),x:new Uint32Array(1024),uh:new Uint32Array(1024),ua:new Uint32Array(1024),ud:new Uint32Array(1024)};
 for(let y=0;y<32;y++)for(let x=0;x<32;x++){const e=x<3||x>28||y<3||y>28;
  if(x>=2&&x<30&&y>=2&&y<30){lootTex.a[y*32+x]=e?pack(90,70,0):((x>>3)&1&&y>12&&y<20?pack(60,40,0):pack(255,200,30));
  const cr=(Math.abs(x-16)<4&&y>7&&y<25)||(Math.abs(y-16)<4&&x>7&&x<25);lootTex.h[y*32+x]=e?pack(230,230,230):cr?pack(230,30,50):pack(245,245,245);}}
-let nades=[],hpS=100,hpG=100,lastRT=0,aiming=false,enemies=[],sorted=[],running=false,over=false,last=0,spawnT=0,ammoT=0,lootT=8,loot=[],hitT=-1e4,shotT=-1e4,raf=0;
+let nades=[],hpS=100,hpG=100,lastRT=0,aiming=false,enemies=[],sorted=[],running=false,over=false,last=0,spawnT=0,ammoT=0,lootT=8,upgradeT=16,loot=[],upgrades=[],hitT=-1e4,shotT=-1e4,raf=0;
 const keys={};
 const $=id=>document.getElementById(id);
 const solid=(x,y)=>x<0||y<0||x>=MW||y>=MH||map[(y|0)*MW+(x|0)]!==0;
-function spawnEnemy(){for(let i=0;i<100;i++){const x=1+Math.random()*(MW-2),y=1+Math.random()*(MH-2);
- if(solid(x,y))continue;const dx=x-P.x,dy=y-P.y;if(dx*dx+dy*dy<36)continue;enemies.push({x,y,hp:3,flash:0});sfx('spawn');return true;}return false;}
-function reset(){P.x=1.5;P.y=1.5;P.a=0.6;P.hp=100;P.mag=12;P.ammo=12;P.reload=0;P.bloom=0;P.gren=2;nades=[];hpS=hpG=100;dashT=dashCD=0;dmgNums=[];burstLeft=0;trigger=false;fireCD=0;P.score=0;enemies=[];loot=[];lootT=8;P.pitch=0;P.aim=0;aiming=false;$('aim').classList.remove('on');over=false;spawnT=0;for(let i=0;i<3;i++)spawnEnemy();hud();}
-function hud(){$("sc").textContent="Score "+P.score;$("hptxt").textContent="HP "+Math.max(0,Math.ceil(P.hp));$("gr").textContent="Nades "+P.gren;$("fm").textContent=FM[fmode];$("am").textContent=P.reload>0?"RELOADING...":"Ammo "+P.mag+" / "+P.ammo;}
+function spawnEnemy(){for(let i=0;i<160;i++){const x=1+((Math.random()*(MW-2))|0)+0.5,y=1+((Math.random()*(MH-2))|0)+0.5;
+ if(solid(x,y))continue;const dx=x-P.x,dy=y-P.y;if(dx*dx+dy*dy<64)continue;enemies.push({x,y,hp:3,flash:0,path:[],pathAt:0,pathTimer:Math.random()*0.25,targetCell:-1,stuck:0,lastX:x,lastY:y});sfx('spawn');return true;}return false;}
+function reset(){P.x=2.5;P.y=2.5;P.a=0.6;P.hp=P.maxHp=100;P.mag=P.magCap=12;P.ammo=12;P.damage=1;P.upH=P.upA=P.upD=0;P.reload=0;P.bloom=0;P.gren=2;nades=[];hpS=hpG=100;dashT=dashCD=0;dmgNums=[];burstLeft=0;trigger=false;fireCD=0;P.score=0;enemies=[];loot=[];upgrades=[];lootT=8;upgradeT=16;P.pitch=0;P.aim=0;aiming=false;$('aim').classList.remove('on');over=false;spawnT=0;for(let i=0;i<3;i++)spawnEnemy();hud();}
+function hud(){$("sc").textContent="Score "+P.score;$("hptxt").textContent="HP "+Math.max(0,Math.ceil(P.hp))+" / "+P.maxHp;$("gr").textContent="Nades "+P.gren;$("fm").textContent=FM[fmode];$("am").textContent=P.reload>0?"RELOADING...":"Ammo "+P.mag+" / "+P.ammo+" ("+P.magCap+")";$("ups").textContent="UPG H"+P.upH+" A"+P.upA+" D"+P.upD;}
 function getWallDistance(dx,dy){let mx=P.x|0,my=P.y|0;const ddx=Math.abs(1/(dx||1e-9)),ddy=Math.abs(1/(dy||1e-9));
  let sx,sy,sdx,sdy;if(dx<0){sx=-1;sdx=(P.x-mx)*ddx}else{sx=1;sdx=(mx+1-P.x)*ddx}
  if(dy<0){sy=-1;sdy=(P.y-my)*ddy}else{sy=1;sdy=(my+1-P.y)*ddy}
@@ -121,7 +123,7 @@ function shoot(){if(!running||P.reload>0)return;if(P.mag<=0){if(P.ammo<=0)sfx('e
  const spread=curSpread();P.bloom=Math.min(1,P.bloom+0.3);const yaw=P.a+(Math.random()*2-1)*spread;P.pitchAng=Math.atan2(P.pitch*RH,focal)+(Math.random()*2-1)*spread;const dx=Math.cos(yaw),dy=Math.sin(yaw),wd=getWallDistance(dx,dy);let best=null,bt=1e9;
  for(const e of enemies){const ex=e.x-P.x,ey=e.y-P.y,t=ex*dx+ey*dy;if(t<=0||t>=wd||t>=bt)continue;
   if(Math.abs(ex*dy-ey*dx)<0.35){const hh=Math.tan(P.pitchAng||0)*t;if(hh>-0.5&&hh<0.45){best=e;bt=t;}}}
- if(best){best.hp--;best.flash=performance.now();sfx(best.hp<=0?'die':'hit');hitMark(best.hp<=0);addDmg(best.x,best.y,1,best.hp<=0?'#ff5a4d':'#fff3a0');if(best.hp<=0){enemies.splice(enemies.indexOf(best),1);P.score+=100;P.ammo=Math.min(MAXAMMO,P.ammo+6);if(Math.random()<0.35)dropLoot(best.x,best.y,(r=>r<0.55?'a':r<0.8?'g':'h')(Math.random()));}}
+ if(best){best.hp-=P.damage;best.flash=performance.now();sfx(best.hp<=0?'die':'hit');hitMark(best.hp<=0);addDmg(best.x,best.y,P.damage,best.hp<=0?'#ff5a4d':'#fff3a0');if(best.hp<=0){enemies.splice(enemies.indexOf(best),1);P.score+=100;P.ammo=Math.min(MAXAMMO,P.ammo+6);if(Math.random()<0.35)dropLoot(best.x,best.y,(r=>r<0.55?'a':r<0.8?'g':'h')(Math.random()));if(Math.random()<0.2)dropUpgrade(best.x,best.y);}}
  hud();}
 function move(dt,fx,fy,sprint){const l=Math.hypot(fx,fy);if(l<0.01)return;if(l>1){fx/=l;fy/=l;}
  const sp=SPEED*(sprint?SPRINT:1)*(1-0.4*P.aim)*dt,ca=Math.cos(P.a),sa=Math.sin(P.a);
@@ -181,8 +183,12 @@ for(let y=0;y<32;y++)for(let x=0;x<32;x++){const dx=x-16,dy=y-18,r2=dx*dx+dy*dy;
  if(x>=13&&x<=19&&y>=3&&y<=9)c=pack(175,175,180);
  if(x>=20&&x<=25&&y>=5&&y<=6)c=pack(240,200,40);
  lootTex.g[y*32+x]=c;
- const d=Math.hypot(x-16,y-16)/15;lootTex.x[y*32+x]=d<0.72+0.28*rnd(x*3,y*3)?pack(255,Math.max(0,235-215*d)|0,Math.max(0,120-120*d)|0):0;}
-const MAXS=12*Math.PI/180;
+ const d=Math.hypot(x-16,y-16)/15;lootTex.x[y*32+x]=d<0.72+0.28*rnd(x*3,y*3)?pack(255,Math.max(0,235-215*d)|0,Math.max(0,120-120*d)|0):0;
+ const diamond=Math.abs(x-16)+Math.abs(y-16)<13,edge=Math.abs(x-16)+Math.abs(y-16)>9;
+ lootTex.uh[y*32+x]=diamond?(edge?pack(90,15,20):pack(255,65,75)):0;
+ lootTex.ua[y*32+x]=diamond?(edge?pack(10,65,100):pack(35,210,255)):0;
+ lootTex.ud[y*32+x]=diamond?(edge?pack(110,45,0):pack(255,165,25)):0;}
+ const MAXS=12*Math.PI/180;
 function curSpread(){return MAXS*((1-P.aim)*(0.33+0.67*P.bloom)+P.aim*0.1*P.bloom);}
 function los(x0,y0,x1,y1){const n=Math.ceil(Math.hypot(x1-x0,y1-y0)*6);for(let i=1;i<n;i++){const t=i/n;if(solid(x0+(x1-x0)*t,y0+(y1-y0)*t))return false;}return true;}
 let lastThrow=0;
@@ -192,7 +198,7 @@ function throwGrenade(){const now=performance.now();if(!running||P.gren<=0||now-
 function explode(x,y,now){sfx("boom");nades.push({x,y,z:0.4,blast:now,t:"x"});
  for(let i=enemies.length-1;i>=0;i--){const e=enemies[i],d=Math.hypot(e.x-x,e.y-y);if(d>3.2||!los(x,y,e.x,e.y))continue;
   e.hp-=d<1.6?3:1;e.flash=now;addDmg(e.x,e.y,d<1.6?3:1,'#ffa030');hitMark(e.hp<=0);if(e.hp<=0){enemies.splice(i,1);P.score+=100;P.ammo=Math.min(MAXAMMO,P.ammo+6);
-   if(Math.random()<0.35)dropLoot(e.x,e.y,(r=>r<0.55?"a":r<0.8?"g":"h")(Math.random()));}}
+   if(Math.random()<0.35)dropLoot(e.x,e.y,(r=>r<0.55?"a":r<0.8?"g":"h")(Math.random()));if(Math.random()<0.2)dropUpgrade(e.x,e.y);}}
  const d=Math.hypot(P.x-x,P.y-y);if(d<2.6&&los(x,y,P.x,P.y)){P.hp-=45*(1-d/2.6);hitT=now;hurtSfx(now);hud();if(P.hp<=0)endGame();}
  hud();}
 function updateNades(dt,now){for(let i=nades.length-1;i>=0;i--){const g=nades[i];
@@ -273,9 +279,39 @@ function drawWeaponView(now){const H=view.height,Wd=view.width,K=H/640*1.1,len=W
  drawWeapon(fmode,now);
  vctx.save();vctx.imageSmoothingEnabled=false;vctx.translate(tx,ty);vctx.rotate(-rp*0.3+kick*0.02);
  vctx.drawImage(wc,0,0,120,190,-OX*K,-OY*K,240*K,380*K);vctx.restore();}
-function dropLoot(x,y,t){if(loot.length>=5)return;if(solid(x,y))return;loot.push({x,y,t});sfx('drop');}
+function dropLoot(x,y,t){if(loot.length>=5||solid(x,y))return;loot.push({x,y,t});sfx('drop');}
+function dropUpgrade(x,y,t){if(upgrades.length>=4||solid(x,y))return;const kind=t||(['uh','ua','ud'][(Math.random()*3)|0]);upgrades.push({x,y,t:kind,flash:0});sfx('drop');}
 function spawnLoot(){const r0=Math.random(),t=(P.ammo<12||r0<0.45)?"a":r0<0.75?"g":"h";
- for(let i=0;i<60;i++){const x=1+Math.random()*(MW-2),y=1+Math.random()*(MH-2);if(solid(x,y))continue;dropLoot(x,y,t);return;}}
+ for(let i=0;i<100;i++){const x=1+Math.random()*(MW-2),y=1+Math.random()*(MH-2);if(solid(x,y))continue;dropLoot(x,y,t);return;}}
+function spawnUpgrade(){for(let i=0;i<120;i++){const x=1+Math.random()*(MW-2),y=1+Math.random()*(MH-2);if(solid(x,y)||(x-P.x)**2+(y-P.y)**2<16)continue;dropUpgrade(x,y);return;}}
+function applyUpgrade(u){if(u.t==='uh'){P.upH++;P.maxHp+=25;P.hp=Math.min(P.maxHp,P.hp+25);sfx('health');}
+ else if(u.t==='ua'){P.upA++;P.magCap+=3;P.mag+=3; sfx('ammo');}
+ else if(u.t==='ud'){P.upD++;P.damage++;sfx('hit');}
+ hud();}
+// Grid pathfinding keeps enemies on walkable tiles and routes around walls.
+function findEnemyPath(sx,sy,gx,gy){
+ const start=(sy|0)*MW+(sx|0),goal=(gy|0)*MW+(gx|0);if(start===goal)return [];
+ const prev=new Int16Array(MW*MH);prev.fill(-2);const q=new Int16Array(MW*MH);let head=0,tail=0;q[tail++]=start;prev[start]=-1;
+ const dirs=[1,-1,MW,-MW];
+ while(head<tail){const cur=q[head++];if(cur===goal)break;const cx=cur%MW,cy=(cur/MW)|0;
+  for(const d of dirs){const ni=cur+d,nx=ni%MW,ny=(ni/MW)|0;if(nx<0||nx>=MW||ny<0||ny>=MH||((d===1||d===-1)&&ny!==cy)||prev[ni]!==-2||map[ni]!==0)continue;prev[ni]=cur;q[tail++]=ni;}}
+ if(prev[goal]===-2)return null;const path=[];for(let at=goal;at!==start&&at>=0;at=prev[at])path.push({x:at%MW+0.5,y:((at/MW)|0)+0.5});path.reverse();return path;
+}
+function enemyCanMove(e,x,y){const r=0.19;return !solid(x-r,y-r)&&!solid(x+r,y-r)&&!solid(x-r,y+r)&&!solid(x+r,y+r);}
+function updateEnemyAI(e,dt,now){
+ const target=(P.y|0)*MW+(P.x|0);e.pathTimer-=dt;
+ if(e.pathTimer<=0||e.targetCell!==target||e.stuck>0.28||!e.path){e.path=findEnemyPath(e.x,e.y,P.x,P.y)||[];e.pathAt=0;e.pathTimer=0.38+Math.random()*0.18;e.targetCell=target;e.stuck=0;}
+ let tx=P.x,ty=P.y;if(e.path&&e.pathAt<e.path.length){tx=e.path[e.pathAt].x;ty=e.path[e.pathAt].y;}
+ let dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy);if(d<0.18&&e.pathAt<e.path.length){e.pathAt++;if(e.pathAt<e.path.length){tx=e.path[e.pathAt].x;ty=e.path[e.pathAt].y;}else{tx=P.x;ty=P.y;}dx=tx-e.x;dy=ty-e.y;d=Math.hypot(dx,dy);}
+ if(d>0.001){dx/=d;dy/=d;}
+ // Mild separation prevents a crowd of enemies from pinning one another against a wall.
+ let sx=0,sy=0;for(const other of enemies){if(other===e)continue;const ax=e.x-other.x,ay=e.y-other.y,dd=ax*ax+ay*ay;if(dd>0.001&&dd<0.36){const k=(0.6-Math.sqrt(dd))*1.8/Math.sqrt(dd);sx+=ax*k;sy+=ay*k;}}
+ dx+=sx;dy+=sy;const dl=Math.hypot(dx,dy)||1;dx/=dl;dy/=dl;const step=1.65*dt;
+ let moved=false;const nx=e.x+dx*step,ny=e.y+dy*step;
+ if(enemyCanMove(e,nx,e.y)){e.x=nx;moved=true;}if(enemyCanMove(e,e.x,ny)){e.y=ny;moved=true;}
+ if(moved){if(Math.hypot(e.x-e.lastX,e.y-e.lastY)>0.015){e.stuck=0;e.lastX=e.x;e.lastY=e.y;}else e.stuck+=dt;}else e.stuck+=dt;
+ return (P.x-e.x)**2+(P.y-e.y)**2;
+}
 const joy={x:0,y:0,id:null},look={id:null,x:0,y:0};
 function update(dt,now){
  let fx=joy.x,fy=-joy.y;
@@ -290,16 +326,16 @@ function update(dt,now){
  if(keys.ArrowUp)P.pitch=Math.min(0.4,P.pitch+1.2*dt);if(keys.ArrowDown)P.pitch=Math.max(-0.4,P.pitch-1.2*dt);
  if(keys.ArrowLeft)P.a-=2.5*dt;if(keys.ArrowRight)P.a+=2.5*dt;
  spawnT+=dt;if(spawnT>2){spawnT=0;if(enemies.length<10)spawnEnemy();}
- if(P.reload>0){P.reload-=dt;if(P.reload<=0){P.reload=0;const t=Math.min(12-P.mag,P.ammo);P.mag+=t;P.ammo-=t;sfx('reloaded');hud();}}else if(P.mag<=0&&P.ammo>0)startReload();
+ if(P.reload>0){P.reload-=dt;if(P.reload<=0){P.reload=0;const t=Math.min(P.magCap-P.mag,P.ammo);P.mag+=t;P.ammo-=t;sfx('reloaded');hud();}}else if(P.mag<=0&&P.ammo>0)startReload();
  lootT-=dt;if(lootT<=0){lootT=12+Math.random()*10;if(loot.length<3)spawnLoot();}
- for(let i=loot.length-1;i>=0;i--){const l=loot[i];if((l.x-P.x)**2+(l.y-P.y)**2<0.36){
-  if(l.t==="a"){P.ammo=Math.min(MAXAMMO,P.ammo+12);sfx("ammo");}else if(l.t==="g"){P.gren=Math.min(MAXG,P.gren+1);sfx("ammo");hud();}else{P.hp=Math.min(100,P.hp+30);sfx("health");}loot.splice(i,1);hud();}}
+ upgradeT-=dt;if(upgradeT<=0){upgradeT=22+Math.random()*12;if(upgrades.length<2)spawnUpgrade();}
+  for(let i=loot.length-1;i>=0;i--){const l=loot[i];if((l.x-P.x)**2+(l.y-P.y)**2<0.36){
+  if(l.t==="a"){P.ammo=Math.min(MAXAMMO,P.ammo+12);sfx("ammo");}else if(l.t==="g"){P.gren=Math.min(MAXG,P.gren+1);sfx("ammo");}else{P.hp=Math.min(P.maxHp,P.hp+30);sfx("health");}loot.splice(i,1);hud();}}
+ for(let i=upgrades.length-1;i>=0;i--){const u=upgrades[i];if((u.x-P.x)**2+(u.y-P.y)**2<0.4){applyUpgrade(u);upgrades.splice(i,1);}}
  let dmg=0;
- for(const e of enemies){const dx=P.x-e.x,dy=P.y-e.y,d2=dx*dx+dy*dy;if(d2>0.09){const d=Math.sqrt(d2),s=1.6*dt;
-   const nx=e.x+dx/d*s,ny=e.y+dy/d*s;if(!solid(nx,e.y))e.x=nx;if(!solid(e.x,ny))e.y=ny;}
-  if(d2<0.45)dmg+=18*dt;}
+ for(const e of enemies){const d2=updateEnemyAI(e,dt,now);if(d2<0.45)dmg+=18*dt;}
  if(dmg>0&&dashT<=0){P.hp-=dmg;hitT=now;hurtSfx(now);hud();if(P.hp<=0)endGame();}}
-function startReload(){if(P.reload>0||P.mag>=12||P.ammo<=0)return;P.reload=1.5;sfx('reload');hud();}
+function startReload(){if(P.reload>0||P.mag>=P.magCap||P.ammo<=0)return;P.reload=1.5;sfx('reload');hud();}
 function endGame(){over=true;running=false;sfx('gameover');if(document.pointerLockElement)document.exitPointerLock();
  $("final").textContent="Score: "+P.score;$("gameOver").classList.remove("hidden");}
 function render(now){
@@ -323,6 +359,7 @@ function render(now){
    px32[y*W+x]=(255<<24)|(((c>>16&255)*sh|0)<<16)|(((c>>8&255)*sh|0)<<8)|((c&255)*sh|0);}}
  sorted.length=0;for(const e of enemies){e.d2=(e.x-P.x)**2+(e.y-P.y)**2;sorted.push(e);}
  for(const e of loot){e.d2=(e.x-P.x)**2+(e.y-P.y)**2;sorted.push(e);}
+ for(const e of upgrades){e.d2=(e.x-P.x)**2+(e.y-P.y)**2;sorted.push(e);}
  for(const e of nades){e.d2=(e.x-P.x)**2+(e.y-P.y)**2;sorted.push(e);}
  sorted.sort((a,b)=>b.d2-a.d2);
  const inv=1/(plX*dirY-dirX*plY);
@@ -343,13 +380,14 @@ function render(now){
  vctx.globalAlpha=1;
  drawWeaponView(now);
  const hmEl=$("hitm");hmEl.style.opacity=Math.max(0,1-(now-hitMk.t)/220);hmEl.style.setProperty("--c",hitMk.k?"#f33":"#fff");
- mctx.clearRect(0,0,96,96);mctx.drawImage(mmCache,0,0);
+ mctx.clearRect(0,0,96,96);mctx.drawImage(mmCache,0,0,96,96);
  mctx.fillStyle="#f33";for(const e of enemies)mctx.fillRect(e.x*MS-2,e.y*MS-2,4,4);
  for(const l of loot){mctx.fillStyle=l.t==="a"?"#fc3":l.t==="g"?"#6f6":"#fff";mctx.fillRect(l.x*MS-1.5,l.y*MS-1.5,3,3);}
+ for(const u of upgrades){mctx.fillStyle=u.t==="uh"?"#f44":u.t==="ua"?"#2df":"#fa3";mctx.fillRect(u.x*MS-2,u.y*MS-2,4,4);}
  mctx.fillStyle="#0f8";mctx.fillRect(P.x*MS-2,P.y*MS-2,4,4);
  mctx.strokeStyle="#0f8";mctx.beginPath();mctx.moveTo(P.x*MS,P.y*MS);mctx.lineTo(P.x*MS+dirX*8,P.y*MS+dirY*8);mctx.stroke();
  const dR=Math.min(0.1,Math.max(0,(now-lastRT)/1000));lastRT=now;hpS+=(P.hp-hpS)*Math.min(1,dR*8);hpG+=(P.hp-hpG)*Math.min(1,dR*2);
- const hf=$("hpfill");hf.style.width=Math.max(0,hpS)+"%";hf.style.background=hpS>50?"#3d6":hpS>25?"#fc3":"#f43";$("hpghost").style.width=Math.max(0,Math.max(hpG,hpS))+"%";
+ const hf=$("hpfill");hf.style.width=Math.max(0,hpS/P.maxHp*100)+"%";hf.style.background=hpS/P.maxHp>0.5?"#3d6":hpS/P.maxHp>0.25?"#fc3":"#f43";$("hpghost").style.width=Math.max(0,Math.max(hpG,hpS)/P.maxHp*100)+"%";
  crossEl.style.setProperty("--g",(2+Math.tan(curSpread())*(innerWidth/2)/curPL).toFixed(1)+"px");crossEl.style.opacity=Math.max(0,1-P.aim/0.3);
  $("flash").style.opacity=Math.max(0,0.5*(1-(now-hitT)/300));}
 function loop(now){if(!running)return;let dt=(now-last)/1000;last=now;if(dt>0.1)dt=0.1;update(dt,now);if(running)render(now);raf=requestAnimationFrame(loop);}
@@ -373,7 +411,7 @@ view.addEventListener("mouseup",e=>{if(e.button===2)aiming=false;if(e.button===0
 view.addEventListener("contextmenu",e=>e.preventDefault());
 const js=$("joystick"),knob=$("knob");
 function joyMove(t){const r=js.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
- let dx=(t.clientX-cx)/(r.width/2),dy=(t.clientY-cy)/(r.width/2);const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l;}
+ let dx=(t.clientX-cx)/(r.width/2),dy=(t.clientY-cy)/(r.height/2);const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l;}
  joy.x=dx;joy.y=dy;knob.style.transform="translate("+dx*r.width*0.35+"px,"+dy*r.width*0.35+"px)";}
 function joyEnd(){joy.x=joy.y=0;joy.id=null;knob.style.transform="";}
 js.addEventListener("touchstart",e=>{e.preventDefault();const t=e.changedTouches[0];joy.id=t.identifier;joyMove(t);},{passive:false});
