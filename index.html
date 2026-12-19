@@ -8,7 +8,8 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:syste
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;background:#000}
 #hud{position:fixed;left:0;right:0;top:0;display:flex;gap:16px;padding:10px 14px;font-weight:700;text-shadow:0 0 6px #000;pointer-events:none}
 #flash{position:fixed;inset:0;background:#f00;opacity:0;pointer-events:none}
-#cross{position:fixed;left:50%;top:50%;width:14px;height:14px;margin:-7px;pointer-events:none;border:2px solid #0ff8;border-radius:50%}
+#cross{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none;--g:20px}#cross i{position:absolute;background:#0ff;box-shadow:0 0 2px #000}#cross .v{width:2px;height:9px;left:-1px}#cross .h{width:9px;height:2px;top:-1px}#cross .u{top:calc(-9px - var(--g))}#cross .d{top:var(--g)}#cross .l{left:calc(-9px - var(--g))}#cross .r{left:var(--g)}#cross b{position:absolute;width:3px;height:3px;left:-1.5px;top:-1.5px;background:#f44;border-radius:50%}#cross.ads i{background:#fff}
+#aim{position:fixed;right:42px;bottom:150px;width:68px;height:68px;border-radius:50%;background:#0cf4;border:2px solid #0cf;color:#fff;font-weight:800;display:grid;place-content:center;touch-action:none}#aim.on{background:#0cfb}
 #mini{position:fixed;right:10px;top:10px;width:96px;height:96px;border:1px solid #0ff8;background:#000a;pointer-events:none}
 #overlay,#gameOver{position:fixed;inset:0;background:#000d;display:grid;place-content:center;text-align:center;gap:14px;padding:20px}
 #overlay.hidden,#gameOver.hidden{display:none !important}
@@ -22,11 +23,11 @@ small{opacity:.75}
 </style></head><body>
 <canvas id="view"></canvas>
 <canvas id="mini" width="96" height="96"></canvas>
-<div id="flash"></div><div id="cross"></div>
+<div id="flash"></div><div id="cross"><i class="v u"></i><i class="v d"></i><i class="h l"></i><i class="h r"></i><b></b></div>
 <div id="hud"><span id="sc">Score 0</span><span id="hp">HP 100</span><span id="am">Ammo 30</span></div>
-<div id="touch"><div id="joystick"><div id="knob"></div></div><div id="fire">FIRE</div></div>
+<div id="touch"><div id="joystick"><div id="knob"></div></div><div id="aim">AIM</div><div id="fire">FIRE</div></div>
 <div id="overlay"><h1>RAYSTRIKE</h1>
-<small>Desktop: WASD move, mouse look (up/down too), right-click shoot, Shift sprint<br>Touch: joystick left, drag screen to look, FIRE button</small>
+<small>Desktop: WASD move, mouse look, left-click shoot, hold right-click or E to aim (1.5s), Shift sprint<br>Touch: joystick left, drag screen to look, AIM toggle + FIRE button</small>
 <button id="start">PLAY</button></div>
 <div id="gameOver" class="hidden"><h1>GAME OVER</h1><p id="final"></p><button id="again">RESTART</button></div>
 <script>
@@ -67,18 +68,18 @@ addEventListener("resize",resize);resize();
 const mm=document.getElementById("mini"),mctx=mm.getContext("2d"),MS=6;
 const mmCache=document.createElement("canvas");mmCache.width=MW*MS;mmCache.height=MH*MS;
 {const c=mmCache.getContext("2d");for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){c.fillStyle=map[y*MW+x]?"#58a":"#112";c.fillRect(x*MS,y*MS,MS,MS);}}
-const P={x:1.5,y:1.5,a:0,pitch:0,hp:100,ammo:30,score:0};
+const P={x:1.5,y:1.5,a:0,pitch:0,aim:0,hp:100,ammo:30,score:0};
 const MAXAMMO=60,lootTex={a:new Uint32Array(1024),h:new Uint32Array(1024)};
 for(let y=0;y<32;y++)for(let x=0;x<32;x++){const e=x<3||x>28||y<3||y>28;
  if(x>=2&&x<30&&y>=2&&y<30){lootTex.a[y*32+x]=e?pack(90,70,0):((x>>3)&1&&y>12&&y<20?pack(60,40,0):pack(255,200,30));
  const cr=(Math.abs(x-16)<4&&y>7&&y<25)||(Math.abs(y-16)<4&&x>7&&x<25);lootTex.h[y*32+x]=e?pack(230,230,230):cr?pack(230,30,50):pack(245,245,245);}}
-let enemies=[],sorted=[],running=false,over=false,last=0,spawnT=0,ammoT=0,lootT=8,loot=[],hitT=-1e4,shotT=-1e4,raf=0;
+let aiming=false,enemies=[],sorted=[],running=false,over=false,last=0,spawnT=0,ammoT=0,lootT=8,loot=[],hitT=-1e4,shotT=-1e4,raf=0;
 const keys={};
 const $=id=>document.getElementById(id);
 const solid=(x,y)=>x<0||y<0||x>=MW||y>=MH||map[(y|0)*MW+(x|0)]!==0;
 function spawnEnemy(){for(let i=0;i<100;i++){const x=1+Math.random()*(MW-2),y=1+Math.random()*(MH-2);
  if(solid(x,y))continue;const dx=x-P.x,dy=y-P.y;if(dx*dx+dy*dy<36)continue;enemies.push({x,y,hp:2,flash:0});return true;}return false;}
-function reset(){P.x=1.5;P.y=1.5;P.a=0.6;P.hp=100;P.ammo=30;P.score=0;enemies=[];loot=[];lootT=8;P.pitch=0;over=false;spawnT=0;for(let i=0;i<3;i++)spawnEnemy();hud();}
+function reset(){P.x=1.5;P.y=1.5;P.a=0.6;P.hp=100;P.ammo=30;P.score=0;enemies=[];loot=[];lootT=8;P.pitch=0;P.aim=0;aiming=false;$('aim').classList.remove('on');over=false;spawnT=0;for(let i=0;i<3;i++)spawnEnemy();hud();}
 function hud(){$("sc").textContent="Score "+P.score;$("hp").textContent="HP "+Math.max(0,Math.ceil(P.hp));$("am").textContent="Ammo "+P.ammo;}
 function getWallDistance(dx,dy){let mx=P.x|0,my=P.y|0;const ddx=Math.abs(1/(dx||1e-9)),ddy=Math.abs(1/(dy||1e-9));
  let sx,sy,sdx,sdy;if(dx<0){sx=-1;sdx=(P.x-mx)*ddx}else{sx=1;sdx=(mx+1-P.x)*ddx}
@@ -87,13 +88,13 @@ function getWallDistance(dx,dy){let mx=P.x|0,my=P.y|0;const ddx=Math.abs(1/(dx||
   if(mx<0||my<0||mx>=MW||my>=MH||map[my*MW+mx])break;}
  return side===0?sdx-ddx:sdy-ddy;}
 function shoot(){if(!running||P.ammo<=0)return;P.ammo--;shotT=performance.now();
- P.pitchAng=Math.atan2(P.pitch*RH,focal);const dx=Math.cos(P.a),dy=Math.sin(P.a),wd=getWallDistance(dx,dy);let best=null,bt=1e9;
+ const spread=0.14*(1-P.aim),yaw=P.a+(Math.random()*2-1)*spread;P.pitchAng=Math.atan2(P.pitch*RH,focal)+(Math.random()*2-1)*spread;const dx=Math.cos(yaw),dy=Math.sin(yaw),wd=getWallDistance(dx,dy);let best=null,bt=1e9;
  for(const e of enemies){const ex=e.x-P.x,ey=e.y-P.y,t=ex*dx+ey*dy;if(t<=0||t>=wd||t>=bt)continue;
   if(Math.abs(ex*dy-ey*dx)<0.35){const hh=Math.tan(P.pitchAng||0)*t;if(hh>-0.5&&hh<0.45){best=e;bt=t;}}}
  if(best){best.hp--;best.flash=performance.now();if(best.hp<=0){enemies.splice(enemies.indexOf(best),1);P.score+=100;P.ammo=Math.max(P.ammo,30);if(Math.random()<0.35)dropLoot(best.x,best.y,Math.random()<0.65?'a':'h');}}
  hud();}
 function move(dt,fx,fy,sprint){const l=Math.hypot(fx,fy);if(l<0.01)return;if(l>1){fx/=l;fy/=l;}
- const sp=SPEED*(sprint?SPRINT:1)*dt,ca=Math.cos(P.a),sa=Math.sin(P.a);
+ const sp=SPEED*(sprint?SPRINT:1)*(1-0.4*P.aim)*dt,ca=Math.cos(P.a),sa=Math.sin(P.a);
  const vx=(ca*fy-sa*fx)*sp,vy=(sa*fy+ca*fx)*sp;
  const nx=P.x+vx;if(!solid(nx+Math.sign(vx)*R,P.y-R)&&!solid(nx+Math.sign(vx)*R,P.y+R))P.x=nx;
  const ny=P.y+vy;if(!solid(P.x-R,ny+Math.sign(vy)*R)&&!solid(P.x+R,ny+Math.sign(vy)*R))P.y=ny;}
@@ -104,7 +105,8 @@ const joy={x:0,y:0,id:null},look={id:null,x:0,y:0};
 function update(dt,now){
  let fx=joy.x,fy=-joy.y;
  if(keys.KeyW)fy+=1;if(keys.KeyS)fy-=1;if(keys.KeyD)fx+=1;if(keys.KeyA)fx-=1;
- move(dt,fx,fy,keys.ShiftLeft||keys.ShiftRight);
+ if(aiming)P.aim=Math.min(1,P.aim+dt/1.5);else P.aim=Math.max(0,P.aim-dt/0.4);
+ move(dt,fx,fy,(keys.ShiftLeft||keys.ShiftRight)&&!aiming);
  if(keys.ArrowUp)P.pitch=Math.min(0.4,P.pitch+1.2*dt);if(keys.ArrowDown)P.pitch=Math.max(-0.4,P.pitch-1.2*dt);
  if(keys.ArrowLeft)P.a-=2.5*dt;if(keys.ArrowRight)P.a+=2.5*dt;
  spawnT+=dt;if(spawnT>2){spawnT=0;if(enemies.length<10)spawnEnemy();}
@@ -119,7 +121,7 @@ function update(dt,now){
 function endGame(){over=true;running=false;if(document.pointerLockElement)document.exitPointerLock();
  $("final").textContent="Score: "+P.score;$("gameOver").classList.remove("hidden");}
 function render(now){
- const dirX=Math.cos(P.a),dirY=Math.sin(P.a),plX=-dirY*PL,plY=dirX*PL,W=RW,H=RH,half=H>>1;
+ const curPL=PL/(1+0.6*P.aim);focal=(RW/2)/curPL;const dirX=Math.cos(P.a),dirY=Math.sin(P.a),plX=-dirY*curPL,plY=dirX*curPL,W=RW,H=RH,half=H>>1;
  const shift=Math.round(P.pitch*H),hz=half+shift;
  for(let y=0;y<H;y++){px32.fill(bg[clamp(y-shift,0,H-1)],y*W,y*W+W);}
  for(let x=0;x<W;x++){const cx=2*x/W-1,rdx=dirX+plX*cx,rdy=dirY+plY*cx;
@@ -154,10 +156,11 @@ function render(now){
  for(const l of loot){mctx.fillStyle=l.t==="a"?"#fc3":"#fff";mctx.fillRect(l.x*MS-1.5,l.y*MS-1.5,3,3);}
  mctx.fillStyle="#0f8";mctx.fillRect(P.x*MS-2,P.y*MS-2,4,4);
  mctx.strokeStyle="#0f8";mctx.beginPath();mctx.moveTo(P.x*MS,P.y*MS);mctx.lineTo(P.x*MS+dirX*8,P.y*MS+dirY*8);mctx.stroke();
+ crossEl.style.setProperty("--g",(2+Math.tan(0.14*(1-P.aim))*(innerWidth/2)/curPL*0.5).toFixed(1)+"px");crossEl.classList.toggle("ads",P.aim>0.98);
  $("flash").style.opacity=Math.max(0,0.5*(1-(now-hitT)/300));}
 function loop(now){if(!running)return;let dt=(now-last)/1000;last=now;if(dt>0.1)dt=0.1;update(dt,now);if(running)render(now);raf=requestAnimationFrame(loop);}
 function run(){if(running||over)return;running=true;last=performance.now();raf=requestAnimationFrame(loop);}
-function pause(){if(!running)return;running=false;cancelAnimationFrame(raf);if(!over)$("overlay").classList.remove("hidden");}
+function pause(){if(!running)return;running=false;aiming=false;cancelAnimationFrame(raf);if(!over)$("overlay").classList.remove("hidden");}
 function begin(){$("overlay").classList.add("hidden");if(!over&&enemies.length===0&&P.score===0)reset();run();
  if(!isTouch&&view.requestPointerLock)view.requestPointerLock();}
 const isTouch=("ontouchstart" in window)||navigator.maxTouchPoints>0;
@@ -165,13 +168,14 @@ if(isTouch)document.body.classList.add("touch");
 $("start").addEventListener("click",begin);
 $("again").addEventListener("click",()=>{$("gameOver").classList.add("hidden");over=false;reset();$("overlay").classList.add("hidden");run();
  if(!isTouch&&view.requestPointerLock)view.requestPointerLock();});
-addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="Space"){shoot();e.preventDefault();}});
-addEventListener("keyup",e=>{keys[e.code]=false;});
+addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="KeyE"&&running)aiming=true;if(e.code==="Space"){shoot();e.preventDefault();}});
+addEventListener("keyup",e=>{keys[e.code]=false;if(e.code==="KeyE")aiming=false;});
 addEventListener("blur",()=>{for(const k in keys)keys[k]=false;pause();});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)pause();});
 document.addEventListener("pointerlockchange",()=>{if(!document.pointerLockElement&&!isTouch)pause();});
 document.addEventListener("mousemove",e=>{if(document.pointerLockElement===view){P.a+=e.movementX*0.0025;P.pitch=clamp(P.pitch-e.movementY*0.0012,-0.4,0.4);}});
-view.addEventListener("mousedown",e=>{if(e.button===2&&running)shoot();});
+view.addEventListener("mousedown",e=>{if(!running)return;if(e.button===0)shoot();else if(e.button===2)aiming=true;});
+view.addEventListener("mouseup",e=>{if(e.button===2)aiming=false;});
 view.addEventListener("contextmenu",e=>e.preventDefault());
 const js=$("joystick"),knob=$("knob");
 function joyMove(t){const r=js.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
@@ -186,7 +190,8 @@ view.addEventListener("touchstart",e=>{e.preventDefault();if(look.id===null){con
 view.addEventListener("touchmove",e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===look.id){P.a+=(t.clientX-look.x)*0.006;P.pitch=clamp(P.pitch-(t.clientY-look.y)/innerHeight*0.9,-0.4,0.4);look.x=t.clientX;look.y=t.clientY;}},{passive:false});
 const lend=e=>{for(const t of e.changedTouches)if(t.identifier===look.id)look.id=null;};
 view.addEventListener("touchend",lend);view.addEventListener("touchcancel",lend);
-let fireHeld=false,fireT=0;
+const crossEl=$("cross");
+$("aim").addEventListener("touchstart",e=>{e.preventDefault();aiming=!aiming;$("aim").classList.toggle("on",aiming);},{passive:false});
 $("fire").addEventListener("touchstart",e=>{e.preventDefault();shoot();},{passive:false});
 reset();render(performance.now());
 })();
