@@ -32,15 +32,22 @@ body.touch #touch{display:block}
 #settings .row label{display:flex;justify-content:space-between}
 #settings input[type=range]{width:100%;height:32px}
 .btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+#hpwrap{position:relative;width:min(36vw,210px);height:22px;background:#0009;border:2px solid #fff7;border-radius:12px;overflow:hidden}
+#hpghost,#hpfill{position:absolute;left:0;top:0;bottom:0;width:100%}
+#hpghost{background:#fffb}
+#hpfill{background:#3d6}
+#hpfill::after{content:"";position:absolute;right:0;top:0;bottom:0;width:4px;background:#fff;box-shadow:0 0 4px #fff}
+#hptxt{position:absolute;inset:0;text-align:center;font-size:13px;line-height:19px}
+#nade{right:calc(56px + 68px*var(--ui));bottom:calc(50px + 96px*var(--ui));width:calc(64px*var(--ui));height:calc(64px*var(--ui));background:#6c34;border:2px solid #6c3;font-size:11px}
 small{opacity:.75}
 </style></head><body>
 <canvas id="view"></canvas>
 <canvas id="mini" width="96" height="96"></canvas>
 <div id="flash"></div><div id="cross"><i class="v u"></i><i class="v d"></i><i class="h l"></i><i class="h r"></i><b></b></div>
-<div id="hud"><span id="sc">Score 0</span><span id="hp">HP 100</span><span id="am">Ammo 30</span></div>
-<div id="touch"><div id="joystick"><div id="knob"></div></div><div id="rel" class="tb">RELOAD</div><div id="aim" class="tb">AIM</div><div id="fire" class="tb">FIRE</div></div>
+<div id="hud"><span id="sc">Score 0</span><div id="hpwrap"><div id="hpghost"></div><div id="hpfill"></div><span id="hptxt">HP 100</span></div><span id="am">Ammo 30</span><span id="gr">Nades 2</span></div>
+<div id="touch"><div id="joystick"><div id="knob"></div></div><div id="nade" class="tb">NADE</div><div id="rel" class="tb">RELOAD</div><div id="aim" class="tb">AIM</div><div id="fire" class="tb">FIRE</div></div>
 <div id="overlay"><h1>RAYSTRIKE</h1>
-<small>Desktop: WASD move, mouse look, left-click shoot, hold right-click or E to aim (1.5s), Shift sprint, R reload<br>Touch: joystick left, drag screen to look, AIM toggle, RELOAD + FIRE buttons</small>
+<small>Desktop: WASD move, mouse look, left-click shoot, hold right-click or E to aim (1.5s), Shift sprint, R reload, G grenade<br>Touch: joystick left, drag screen to look, AIM toggle, NADE, RELOAD + FIRE buttons</small>
 <div class="btns"><button id="start">PLAY</button><button id="setBtn1">SETTINGS</button></div></div>
 <div id="gameOver" class="hidden"><h1>GAME OVER</h1><p id="final"></p><small>Press Enter to restart</small><div class="btns"><button id="again">RESTART</button><button id="setBtn2">SETTINGS</button></div></div>
 <div id="settings" class="hidden"><h2>SETTINGS</h2><div class="row"><label>Field of view<span id="v_fov"></span></label><input type="range" id="s_fov" min="50" max="110" step="1"></div><div class="row"><label>Look sensitivity<span id="v_sens"></span></label><input type="range" id="s_sens" min="0.3" max="3" step="0.05"></div><div class="row"><label>Mobile joystick &amp; button size<span id="v_ui"></span></label><input type="range" id="s_ui" min="0.7" max="1.8" step="0.05"></div><div class="row"><label>Music volume<span id="v_music"></span></label><input type="range" id="s_music" min="0" max="1" step="0.05"></div><div class="row"><label>Sound effects volume<span id="v_sfx"></span></label><input type="range" id="s_sfx" min="0" max="1" step="0.05"></div><button id="back">BACK</button></div>
@@ -85,19 +92,19 @@ addEventListener("resize",resize);resize();
 const mm=document.getElementById("mini"),mctx=mm.getContext("2d"),MS=6;
 const mmCache=document.createElement("canvas");mmCache.width=MW*MS;mmCache.height=MH*MS;
 {const c=mmCache.getContext("2d");for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){c.fillStyle=map[y*MW+x]?"#58a":"#112";c.fillRect(x*MS,y*MS,MS,MS);}}
-const P={x:1.5,y:1.5,a:0,pitch:0,aim:0,hp:100,mag:12,ammo:12,reload:0,score:0};
-const MAXAMMO=60,lootTex={a:new Uint32Array(1024),h:new Uint32Array(1024)};
+const P={x:1.5,y:1.5,a:0,pitch:0,aim:0,hp:100,mag:12,ammo:12,reload:0,bloom:0,gren:2,score:0};
+const MAXAMMO=60,MAXG=4,lootTex={a:new Uint32Array(1024),h:new Uint32Array(1024),g:new Uint32Array(1024),x:new Uint32Array(1024)};
 for(let y=0;y<32;y++)for(let x=0;x<32;x++){const e=x<3||x>28||y<3||y>28;
  if(x>=2&&x<30&&y>=2&&y<30){lootTex.a[y*32+x]=e?pack(90,70,0):((x>>3)&1&&y>12&&y<20?pack(60,40,0):pack(255,200,30));
  const cr=(Math.abs(x-16)<4&&y>7&&y<25)||(Math.abs(y-16)<4&&x>7&&x<25);lootTex.h[y*32+x]=e?pack(230,230,230):cr?pack(230,30,50):pack(245,245,245);}}
-let aiming=false,enemies=[],sorted=[],running=false,over=false,last=0,spawnT=0,ammoT=0,lootT=8,loot=[],hitT=-1e4,shotT=-1e4,raf=0;
+let nades=[],hpS=100,hpG=100,lastRT=0,aiming=false,enemies=[],sorted=[],running=false,over=false,last=0,spawnT=0,ammoT=0,lootT=8,loot=[],hitT=-1e4,shotT=-1e4,raf=0;
 const keys={};
 const $=id=>document.getElementById(id);
 const solid=(x,y)=>x<0||y<0||x>=MW||y>=MH||map[(y|0)*MW+(x|0)]!==0;
 function spawnEnemy(){for(let i=0;i<100;i++){const x=1+Math.random()*(MW-2),y=1+Math.random()*(MH-2);
  if(solid(x,y))continue;const dx=x-P.x,dy=y-P.y;if(dx*dx+dy*dy<36)continue;enemies.push({x,y,hp:2,flash:0});sfx('spawn');return true;}return false;}
-function reset(){P.x=1.5;P.y=1.5;P.a=0.6;P.hp=100;P.mag=12;P.ammo=12;P.reload=0;P.score=0;enemies=[];loot=[];lootT=8;P.pitch=0;P.aim=0;aiming=false;$('aim').classList.remove('on');over=false;spawnT=0;for(let i=0;i<3;i++)spawnEnemy();hud();}
-function hud(){$("sc").textContent="Score "+P.score;$("hp").textContent="HP "+Math.max(0,Math.ceil(P.hp));$("am").textContent=P.reload>0?"RELOADING...":"Ammo "+P.mag+" / "+P.ammo;}
+function reset(){P.x=1.5;P.y=1.5;P.a=0.6;P.hp=100;P.mag=12;P.ammo=12;P.reload=0;P.bloom=0;P.gren=2;nades=[];hpS=hpG=100;P.score=0;enemies=[];loot=[];lootT=8;P.pitch=0;P.aim=0;aiming=false;$('aim').classList.remove('on');over=false;spawnT=0;for(let i=0;i<3;i++)spawnEnemy();hud();}
+function hud(){$("sc").textContent="Score "+P.score;$("hptxt").textContent="HP "+Math.max(0,Math.ceil(P.hp));$("gr").textContent="Nades "+P.gren;$("am").textContent=P.reload>0?"RELOADING...":"Ammo "+P.mag+" / "+P.ammo;}
 function getWallDistance(dx,dy){let mx=P.x|0,my=P.y|0;const ddx=Math.abs(1/(dx||1e-9)),ddy=Math.abs(1/(dy||1e-9));
  let sx,sy,sdx,sdy;if(dx<0){sx=-1;sdx=(P.x-mx)*ddx}else{sx=1;sdx=(mx+1-P.x)*ddx}
  if(dy<0){sy=-1;sdy=(P.y-my)*ddy}else{sy=1;sdy=(my+1-P.y)*ddy}
@@ -105,10 +112,10 @@ function getWallDistance(dx,dy){let mx=P.x|0,my=P.y|0;const ddx=Math.abs(1/(dx||
   if(mx<0||my<0||mx>=MW||my>=MH||map[my*MW+mx])break;}
  return side===0?sdx-ddx:sdy-ddy;}
 function shoot(){if(!running||P.reload>0)return;if(P.mag<=0){if(P.ammo<=0)sfx('empty');startReload();return;}P.mag--;sfx('shoot');shotT=performance.now();
- const spread=0.14*(1-P.aim),yaw=P.a+(Math.random()*2-1)*spread;P.pitchAng=Math.atan2(P.pitch*RH,focal)+(Math.random()*2-1)*spread;const dx=Math.cos(yaw),dy=Math.sin(yaw),wd=getWallDistance(dx,dy);let best=null,bt=1e9;
+ const spread=curSpread();P.bloom=Math.min(1,P.bloom+0.3);const yaw=P.a+(Math.random()*2-1)*spread;P.pitchAng=Math.atan2(P.pitch*RH,focal)+(Math.random()*2-1)*spread;const dx=Math.cos(yaw),dy=Math.sin(yaw),wd=getWallDistance(dx,dy);let best=null,bt=1e9;
  for(const e of enemies){const ex=e.x-P.x,ey=e.y-P.y,t=ex*dx+ey*dy;if(t<=0||t>=wd||t>=bt)continue;
   if(Math.abs(ex*dy-ey*dx)<0.35){const hh=Math.tan(P.pitchAng||0)*t;if(hh>-0.5&&hh<0.45){best=e;bt=t;}}}
- if(best){best.hp--;best.flash=performance.now();sfx(best.hp<=0?'die':'hit');if(best.hp<=0){enemies.splice(enemies.indexOf(best),1);P.score+=100;P.ammo=Math.min(MAXAMMO,P.ammo+6);if(Math.random()<0.35)dropLoot(best.x,best.y,Math.random()<0.65?'a':'h');}}
+ if(best){best.hp--;best.flash=performance.now();sfx(best.hp<=0?'die':'hit');if(best.hp<=0){enemies.splice(enemies.indexOf(best),1);P.score+=100;P.ammo=Math.min(MAXAMMO,P.ammo+6);if(Math.random()<0.35)dropLoot(best.x,best.y,(r=>r<0.55?'a':r<0.8?'g':'h')(Math.random()));}}
  hud();}
 function move(dt,fx,fy,sprint){const l=Math.hypot(fx,fy);if(l<0.01)return;if(l>1){fx/=l;fy/=l;}
  const sp=SPEED*(sprint?SPRINT:1)*(1-0.4*P.aim)*dt,ca=Math.cos(P.a),sa=Math.sin(P.a);
@@ -146,6 +153,9 @@ function sfx(n){if(!actx||actx.state!=="running")return;const t=actx.currentTime
  case "spawn":if(running)tone(80,0.6,"sawtooth",0.07,38);break;
  case "step":noise(0.06,0.14,180+Math.random()*120,1,0,null,"lowpass");break;
  case "ui":tone(700,0.06,"square",0.1,500);break;
+ case "throw":noise(0.18,0.25,900,0.6);tone(200,0.15,"sine",0.1,400);break;
+ case "bounce":tone(320,0.07,"square",0.12,180);break;
+ case "boom":noise(0.7,1.0,500,0.5,0,null,"lowpass");tone(90,0.6,"sawtooth",0.7,30);break;
  case "gameover":[440,370,311,220,110].forEach((f,i)=>tone(f,0.5,"sawtooth",0.25,f*0.9,t+i*0.25));break;}}
 function hurtSfx(now){if(now-hurtAt>400){hurtAt=now;sfx("hurt");}}
 const ROOTS=[33,29,36,31],THIRD=[3,4,4,4],BASSP=[0,0,12,0,7,0,12,3];
@@ -158,13 +168,43 @@ function musicTick(){if(!actx||actx.state!=="running")return;applyVol();
   if(st===0){tone(mtof(r+12),2.0,"sine",0.12,0,t,musG);tone(mtof(r+12+THIRD[bar]),2.0,"sine",0.08,0,t,musG);}
   if(enemies.length>=4)tone(mtof(r+24+[0,THIRD[bar],7,12][st&3]),0.2,"triangle",0.09,0,t,musG);
   nextNote+=0.25;mstep++;}}
+
+for(let y=0;y<32;y++)for(let x=0;x<32;x++){const dx=x-16,dy=y-18,r2=dx*dx+dy*dy;let c=0;
+ if(r2<110){const hl=dx<0&&dy<0?30:0;c=((x+y)%9===0)?pack(35,80,35):pack(55+hl,115+hl,55+hl);}
+ if(x>=13&&x<=19&&y>=3&&y<=9)c=pack(175,175,180);
+ if(x>=20&&x<=25&&y>=5&&y<=6)c=pack(240,200,40);
+ lootTex.g[y*32+x]=c;
+ const d=Math.hypot(x-16,y-16)/15;lootTex.x[y*32+x]=d<0.72+0.28*rnd(x*3,y*3)?pack(255,Math.max(0,235-215*d)|0,Math.max(0,120-120*d)|0):0;}
+const MAXS=12*Math.PI/180;
+function curSpread(){return MAXS*((1-P.aim)*(0.33+0.67*P.bloom)+P.aim*0.1*P.bloom);}
+function los(x0,y0,x1,y1){const n=Math.ceil(Math.hypot(x1-x0,y1-y0)*6);for(let i=1;i<n;i++){const t=i/n;if(solid(x0+(x1-x0)*t,y0+(y1-y0)*t))return false;}return true;}
+let lastThrow=0;
+function throwGrenade(){const now=performance.now();if(!running||P.gren<=0||now-lastThrow<600)return;lastThrow=now;P.gren--;sfx("throw");
+ const dx=Math.cos(P.a),dy=Math.sin(P.a);let x=P.x+dx*0.4,y=P.y+dy*0.4;if(solid(x,y)){x=P.x;y=P.y;}
+ nades.push({x,y,z:0.5,vx:dx*7,vy:dy*7,vz:2.5+P.pitch*8,fuse:2,t:"g"});hud();}
+function explode(x,y,now){sfx("boom");nades.push({x,y,z:0.4,blast:now,t:"x"});
+ for(let i=enemies.length-1;i>=0;i--){const e=enemies[i],d=Math.hypot(e.x-x,e.y-y);if(d>3.2||!los(x,y,e.x,e.y))continue;
+  e.hp-=d<1.6?3:1;e.flash=now;if(e.hp<=0){enemies.splice(i,1);P.score+=100;P.ammo=Math.min(MAXAMMO,P.ammo+6);
+   if(Math.random()<0.35)dropLoot(e.x,e.y,(r=>r<0.55?"a":r<0.8?"g":"h")(Math.random()));}}
+ const d=Math.hypot(P.x-x,P.y-y);if(d<2.6&&los(x,y,P.x,P.y)){P.hp-=45*(1-d/2.6);hitT=now;hurtSfx(now);hud();if(P.hp<=0)endGame();}
+ hud();}
+function updateNades(dt,now){for(let i=nades.length-1;i>=0;i--){const g=nades[i];
+  if(g.blast!==undefined){if(now-g.blast>450)nades.splice(i,1);continue;}
+  g.fuse-=dt;g.vz-=9*dt;g.z+=g.vz*dt;
+  if(g.z<0){g.z=0;if(Math.abs(g.vz)>1.5)sfx("bounce");g.vz=-g.vz*0.45;g.vx*=0.7;g.vy*=0.7;}
+  const nx=g.x+g.vx*dt,ny=g.y+g.vy*dt;
+  if(solid(nx,g.y))g.vx=-g.vx*0.5;else g.x=nx;
+  if(solid(g.x,ny))g.vy=-g.vy*0.5;else g.y=ny;
+  if(g.z<0.01){const f=Math.pow(0.05,dt);g.vx*=f;g.vy*=f;}
+  if(g.fuse<=0){nades.splice(i,1);explode(g.x,g.y,now);if(!running)return;}}}
 function dropLoot(x,y,t){if(loot.length>=5)return;if(solid(x,y))return;loot.push({x,y,t});sfx('drop');}
-function spawnLoot(){const t=(P.ammo<12||Math.random()<0.6)?"a":"h";
+function spawnLoot(){const r0=Math.random(),t=(P.ammo<12||r0<0.45)?"a":r0<0.75?"g":"h";
  for(let i=0;i<60;i++){const x=1+Math.random()*(MW-2),y=1+Math.random()*(MH-2);if(solid(x,y))continue;dropLoot(x,y,t);return;}}
 const joy={x:0,y:0,id:null},look={id:null,x:0,y:0};
 function update(dt,now){
  let fx=joy.x,fy=-joy.y;
  if(keys.KeyW)fy+=1;if(keys.KeyS)fy-=1;if(keys.KeyD)fx+=1;if(keys.KeyA)fx-=1;
+ P.bloom=Math.max(0,P.bloom-dt*1.5);updateNades(dt,now);if(!running)return;
  if(aiming&&!wasAim)sfx('ads');wasAim=aiming;
  if(aiming)P.aim=Math.min(1,P.aim+dt/1.5);else P.aim=Math.max(0,P.aim-dt/0.4);
  move(dt,fx,fy,(keys.ShiftLeft||keys.ShiftRight)&&!aiming);
@@ -175,7 +215,7 @@ function update(dt,now){
  if(P.reload>0){P.reload-=dt;if(P.reload<=0){P.reload=0;const t=Math.min(12-P.mag,P.ammo);P.mag+=t;P.ammo-=t;sfx('reloaded');hud();}}else if(P.mag<=0&&P.ammo>0)startReload();
  lootT-=dt;if(lootT<=0){lootT=12+Math.random()*10;if(loot.length<3)spawnLoot();}
  for(let i=loot.length-1;i>=0;i--){const l=loot[i];if((l.x-P.x)**2+(l.y-P.y)**2<0.36){
-  if(l.t==="a"){P.ammo=Math.min(MAXAMMO,P.ammo+12);sfx("ammo");}else{P.hp=Math.min(100,P.hp+30);sfx("health");}loot.splice(i,1);hud();}}
+  if(l.t==="a"){P.ammo=Math.min(MAXAMMO,P.ammo+12);sfx("ammo");}else if(l.t==="g"){P.gren=Math.min(MAXG,P.gren+1);sfx("ammo");hud();}else{P.hp=Math.min(100,P.hp+30);sfx("health");}loot.splice(i,1);hud();}}
  let dmg=0;
  for(const e of enemies){const dx=P.x-e.x,dy=P.y-e.y,d2=dx*dx+dy*dy;if(d2>0.09){const d=Math.sqrt(d2),s=1.6*dt;
    const nx=e.x+dx/d*s,ny=e.y+dy/d*s;if(!solid(nx,e.y))e.x=nx;if(!solid(e.x,ny))e.y=ny;}
@@ -205,11 +245,12 @@ function render(now){
    px32[y*W+x]=(255<<24)|(((c>>16&255)*sh|0)<<16)|(((c>>8&255)*sh|0)<<8)|((c&255)*sh|0);}}
  sorted.length=0;for(const e of enemies){e.d2=(e.x-P.x)**2+(e.y-P.y)**2;sorted.push(e);}
  for(const e of loot){e.d2=(e.x-P.x)**2+(e.y-P.y)**2;sorted.push(e);}
+ for(const e of nades){e.d2=(e.x-P.x)**2+(e.y-P.y)**2;sorted.push(e);}
  sorted.sort((a,b)=>b.d2-a.d2);
  const inv=1/(plX*dirY-dirX*plY);
  for(const e of sorted){const dx=e.x-P.x,dy=e.y-P.y,tx=inv*(dirY*dx-dirX*dy),ty=inv*(-plY*dx+plX*dy);if(ty<0.15)continue;
-  const sxc=(W/2)*(1+tx/ty),isL=!!e.t,size=focal/ty*(isL?0.4:0.9),x0=Math.floor(sxc-size/2),x1=Math.floor(sxc+size/2);
-  const yb=Math.floor(hz+focal/ty/2-(isL?size*(0.15+0.1*Math.sin(now/300+e.x)):0)),yt=yb-Math.floor(size),sh=Math.min(1,1/(1+Math.sqrt(e.d2)*0.18)),fl=now-e.flash<120;
+  const sxc=(W/2)*(1+tx/ty),isG=e.fuse!==undefined,isB=e.blast!==undefined,isL=!!e.t,size=focal/ty*(isB?0.6+3*Math.min(1,(now-e.blast)/400):isG?0.22:isL?0.4:0.9),x0=Math.floor(sxc-size/2),x1=Math.floor(sxc+size/2);
+  const yb=Math.floor((isG||isB)?hz+focal/ty*(0.5-e.z)+size/2:hz+focal/ty/2-(isL?size*(0.15+0.1*Math.sin(now/300+e.x)):0)),yt=yb-Math.floor(size),sh=Math.min(1,1/(1+Math.sqrt(e.d2)*0.18)),fl=now-e.flash<120;
   for(let x=Math.max(0,x0);x<=Math.min(W-1,x1);x++){if(ty>=zbuf[x])continue;const u=((x-x0)/size*ST)|0;
    for(let y=Math.max(0,yt);y<=Math.min(H-1,yb);y++){const v=((y-yt)/size*ST)|0;const c=(isL?lootTex[e.t]:enemyTex)[(v&31)*ST+(u&31)];if(!c)continue;
     px32[y*W+x]=fl?pack(255,255,255):(255<<24)|(((c>>16&255)*sh|0)<<16)|(((c>>8&255)*sh|0)<<8)|((c&255)*sh|0);}}}
@@ -217,10 +258,12 @@ function render(now){
  bctx.putImageData(img,0,0);vctx.imageSmoothingEnabled=false;vctx.drawImage(buf,0,0,view.width,view.height);
  mctx.clearRect(0,0,96,96);mctx.drawImage(mmCache,0,0);
  mctx.fillStyle="#f33";for(const e of enemies)mctx.fillRect(e.x*MS-2,e.y*MS-2,4,4);
- for(const l of loot){mctx.fillStyle=l.t==="a"?"#fc3":"#fff";mctx.fillRect(l.x*MS-1.5,l.y*MS-1.5,3,3);}
+ for(const l of loot){mctx.fillStyle=l.t==="a"?"#fc3":l.t==="g"?"#6f6":"#fff";mctx.fillRect(l.x*MS-1.5,l.y*MS-1.5,3,3);}
  mctx.fillStyle="#0f8";mctx.fillRect(P.x*MS-2,P.y*MS-2,4,4);
  mctx.strokeStyle="#0f8";mctx.beginPath();mctx.moveTo(P.x*MS,P.y*MS);mctx.lineTo(P.x*MS+dirX*8,P.y*MS+dirY*8);mctx.stroke();
- crossEl.style.setProperty("--g",(2+Math.tan(0.14*(1-P.aim))*(innerWidth/2)/curPL*0.5).toFixed(1)+"px");crossEl.classList.toggle("ads",P.aim>0.98);
+ const dR=Math.min(0.1,Math.max(0,(now-lastRT)/1000));lastRT=now;hpS+=(P.hp-hpS)*Math.min(1,dR*8);hpG+=(P.hp-hpG)*Math.min(1,dR*2);
+ const hf=$("hpfill");hf.style.width=Math.max(0,hpS)+"%";hf.style.background=hpS>50?"#3d6":hpS>25?"#fc3":"#f43";$("hpghost").style.width=Math.max(0,Math.max(hpG,hpS))+"%";
+ crossEl.style.setProperty("--g",(2+Math.tan(curSpread())*(innerWidth/2)/curPL).toFixed(1)+"px");crossEl.classList.toggle("ads",P.aim>0.98);
  $("flash").style.opacity=Math.max(0,0.5*(1-(now-hitT)/300));}
 function loop(now){if(!running)return;let dt=(now-last)/1000;last=now;if(dt>0.1)dt=0.1;update(dt,now);if(running)render(now);raf=requestAnimationFrame(loop);}
 function run(){if(running||over)return;running=true;last=performance.now();raf=requestAnimationFrame(loop);}
@@ -232,7 +275,7 @@ if(isTouch)document.body.classList.add("touch");
 $("start").addEventListener("click",begin);
 $("again").addEventListener("click",()=>{$("gameOver").classList.add("hidden");over=false;audioResume();reset();$("overlay").classList.add("hidden");run();
  if(!isTouch&&view.requestPointerLock)view.requestPointerLock();});
-addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="KeyR"&&running)startReload();if((e.code==="Enter"||e.code==="NumpadEnter")&&over&&!$("gameOver").classList.contains("hidden")){e.preventDefault();$("again").click();return;}if(e.code==="KeyE"&&running)aiming=true;if(e.code==="Space"){shoot();e.preventDefault();}});
+addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="KeyR"&&running)startReload();if(e.code==="KeyG")throwGrenade();if((e.code==="Enter"||e.code==="NumpadEnter")&&over&&!$("gameOver").classList.contains("hidden")){e.preventDefault();$("again").click();return;}if(e.code==="KeyE"&&running)aiming=true;if(e.code==="Space"){shoot();e.preventDefault();}});
 addEventListener("keyup",e=>{keys[e.code]=false;if(e.code==="KeyE")aiming=false;});
 addEventListener("blur",()=>{for(const k in keys)keys[k]=false;pause();});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)pause();});
@@ -255,6 +298,7 @@ view.addEventListener("touchmove",e=>{e.preventDefault();for(const t of e.change
 const lend=e=>{for(const t of e.changedTouches)if(t.identifier===look.id)look.id=null;};
 view.addEventListener("touchend",lend);view.addEventListener("touchcancel",lend);
 const crossEl=$("cross");
+$("nade").addEventListener("touchstart",e=>{e.preventDefault();throwGrenade();},{passive:false});
 $("rel").addEventListener("touchstart",e=>{e.preventDefault();startReload();},{passive:false});
 $("aim").addEventListener("touchstart",e=>{e.preventDefault();aiming=!aiming;$("aim").classList.toggle("on",aiming);},{passive:false});
 $("fire").addEventListener("touchstart",e=>{e.preventDefault();shoot();},{passive:false});
