@@ -6,11 +6,11 @@
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif;color:#fff;touch-action:none}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;background:#000}
-#hud{position:fixed;left:0;right:0;top:0;display:flex;gap:16px;padding:10px 116px 10px 14px;flex-wrap:wrap;font-weight:700;text-shadow:0 0 6px #000;pointer-events:none}
+#hud{position:fixed;left:0;right:0;top:0;display:flex;gap:16px;padding:10px 150px 10px 14px;flex-wrap:wrap;font-weight:700;text-shadow:0 0 6px #000;pointer-events:none}
 #flash{position:fixed;inset:0;background:#f00;opacity:0;pointer-events:none}
 #cross{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none;--g:20px}#cross i{position:absolute;background:#0ff;box-shadow:0 0 2px #000}#cross .v{width:2px;height:9px;left:-1px}#cross .h{width:9px;height:2px;top:-1px}#cross .u{top:calc(-9px - var(--g))}#cross .d{top:var(--g)}#cross .l{left:calc(-9px - var(--g))}#cross .r{left:var(--g)}#cross b{position:absolute;width:3px;height:3px;left:-1.5px;top:-1.5px;background:#f44;border-radius:50%}#cross.ads i{background:#fff}
 #aim.on{background:#0cfb}
-#mini{position:fixed;right:10px;top:10px;width:96px;height:96px;border:1px solid #0ff8;background:#000a;pointer-events:none}
+#mini{position:fixed;right:10px;top:10px;width:128px;height:128px;border:1px solid #0ff8;background:#000a;pointer-events:none}
 #overlay,#gameOver,#settings{position:fixed;inset:0;background:#000d;display:grid;place-content:center;text-align:center;gap:14px;padding:20px}
 #overlay.hidden,#gameOver.hidden,#settings.hidden{display:none !important}
 button{font:700 18px system-ui;padding:12px 28px;border:0;border-radius:10px;background:#0cf;color:#012}
@@ -57,7 +57,7 @@ small{opacity:.75}
 #banner{position:fixed;left:0;right:0;top:22%;text-align:center;font:800 clamp(22px,6vw,50px) system-ui;text-shadow:0 0 12px #000,2px 2px 0 #000;opacity:0;pointer-events:none;padding:0 10px}
 </style></head><body>
 <canvas id="view"></canvas>
-<canvas id="mini" width="96" height="96"></canvas>
+<canvas id="mini" width="128" height="128"></canvas>
 <div id="boss"><div id="bossName">BOSS</div><div id="bossBar"><div id="bossFill"></div></div></div>
 <div id="banner"></div>
 <div id="unlocks"><div class="ub" id="ubB"><i></i><span></span></div><div class="ub" id="ubA"><i></i><span></span></div></div>
@@ -65,7 +65,7 @@ small{opacity:.75}
 <div id="hud"><span id="sc">Score 0</span><div id="hpwrap"><div id="hpghost"></div><div id="hpfill"></div><span id="hptxt">HP 100</span></div><span id="am">Ammo 30</span><span id="gr">Nades 2</span><span id="wv">Wave 0</span><span id="fm">SINGLE</span><span id="ds">Dash READY</span><span id="ups">UPG H0 A0 D0 C0</span></div>
 <div id="touch"><div id="joystick"><div id="knob"></div></div><div id="dash" class="tb">DASH</div><div id="mode" class="tb">MODE</div><div id="nade" class="tb">NADE</div><div id="rel" class="tb">RELOAD</div><div id="aim" class="tb">AIM</div><div id="fire" class="tb">FIRE</div></div>
 <div id="overlay"><h1>RAYSTRIKE</h1>
-<small>Desktop: WASD move, mouse look, left-click shoot, hold right-click or E to aim (1.5s), Shift sprint, R reload, G grenade, C dash, V fire mode<br>Touch: joystick left, drag screen to look, AIM toggle, NADE, DASH, MODE, RELOAD + FIRE buttons<br>Red = +25 max HP · Cyan = +3 magazine · Orange = +10 damage · Green = +5 max ammo (all stackable)<br>Kill 10 enemies to unlock BURST, 30 to unlock AUTO. Waves of 5; a boss every 2nd wave.</small>
+<small>Desktop: WASD move, mouse look, left-click shoot, hold right-click or E to aim (1.5s), Shift sprint, R reload, G grenade, C dash, V fire mode<br>Touch: joystick left, drag screen to look, AIM toggle, NADE, DASH, MODE, RELOAD + FIRE buttons<br>Red = +25 max HP · Cyan = +3 magazine · Orange = +10 damage · Green = +5 max ammo (all stackable)<br>Kill 10 enemies to unlock BURST, 30 to unlock AUTO. Waves grow each round; a boss every 2nd wave.<br>Orange-yellow throwers lob grenades. The boss raises a shield when hit (flank it!) and throws grenades.</small>
 <div class="btns"><button id="start">PLAY</button><button id="setBtn1">SETTINGS</button></div></div>
 <div id="gameOver" class="hidden"><h1>GAME OVER</h1><p id="final"></p><small>Press Enter to restart</small><div class="btns"><button id="again">RESTART</button><button id="setBtn2">SETTINGS</button></div></div>
 <div id="settings" class="hidden"><h2>SETTINGS</h2><div class="row"><label>Field of view<span id="v_fov"></span></label><input type="range" id="s_fov" min="50" max="110" step="1"></div><div class="row"><label>Look sensitivity<span id="v_sens"></span></label><input type="range" id="s_sens" min="0.3" max="3" step="0.05"></div><div class="row"><label>Mobile joystick &amp; button size<span id="v_ui"></span></label><input type="range" id="s_ui" min="0.7" max="1.8" step="0.05"></div><div class="row"><label>Music volume<span id="v_music"></span></label><input type="range" id="s_music" min="0" max="1" step="0.05"></div><div class="row"><label>Sound effects volume<span id="v_sfx"></span></label><input type="range" id="s_sfx" min="0" max="1" step="0.05"></div><button id="back">BACK</button></div>
@@ -97,6 +97,9 @@ const bossTex=new Uint32Array(ST*ST);
 for(let i=0;i<ST*ST;i++){const c=enemyTex[i];if(!c)continue;const r=c&255,g=(c>>8)&255,b=(c>>16)&255;
  if(r>240&&g>240){bossTex[i]=pack(255,40,40);continue;}
  const l=(r+g+b)/3;bossTex[i]=pack((l*0.55+25)|0,(l*0.55+25)|0,(l*0.75+45)|0);}
+const throwerTex=new Uint32Array(ST*ST);
+{const mp=new Map([[pack(200,60,60),pack(235,175,45)],[pack(120,20,150),pack(25,150,115)],[pack(70,20,90),pack(15,85,65)],[pack(255,255,0),pack(255,255,255)]]);
+ for(let i=0;i<ST*ST;i++){const c=enemyTex[i];throwerTex[i]=c?(mp.get(c)||c):0;}}
 const S={fov:60,sens:1,ui:1,music:0.5,sfx:0.8};
 try{Object.assign(S,JSON.parse(localStorage.getItem('raystrike')||'{}'));}catch(e){}
 let PL=Math.tan(S.fov*Math.PI/360);
@@ -111,57 +114,89 @@ function resize(){const dpr=Math.min(window.devicePixelRatio||1,2);view.width=in
   bg[y]=pack(r|0,g|0,b|0);}
  vctx.imageSmoothingEnabled=false;}
 addEventListener("resize",resize);resize();
-const mm=document.getElementById("mini"),mctx=mm.getContext("2d"),MS=6;
+// ===== MINIMAP (rebuilt from the live map array) =====
+const mm=document.getElementById("mini"),mctx=mm.getContext("2d"),MS=4;
 const mmCache=document.createElement("canvas");mmCache.width=MW*MS;mmCache.height=MH*MS;
-{const c=mmCache.getContext("2d");for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){c.fillStyle=map[y*MW+x]?"#58a":"#112";c.fillRect(x*MS,y*MS,MS,MS);}}
+function buildMinimap(){const c=mmCache.getContext("2d"),col=["#0b0f1a","#a65a3c","#2aa5d0","#8d8d92"];
+ for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){c.fillStyle=col[map[y*MW+x]]||col[1];c.fillRect(x*MS,y*MS,MS,MS);}}
+buildMinimap();
 const P={x:2.5,y:2.5,a:0,pitch:0,aim:0,hp:100,maxHp:100,mag:12,magCap:12,ammo:12,reload:0,bloom:0,gren:2,score:0,damage:20,kills:0,maxAmmo:60,upH:0,upA:0,upD:0,upC:0};
-const MAXAMMO=60,MAXG=4,lootTex={a:new Uint32Array(1024),h:new Uint32Array(1024),g:new Uint32Array(1024),x:new Uint32Array(1024),uh:new Uint32Array(1024),ua:new Uint32Array(1024),ud:new Uint32Array(1024),uc:new Uint32Array(1024)};
+const MAXAMMO=60,MAXG=4,lootTex={a:new Uint32Array(1024),h:new Uint32Array(1024),g:new Uint32Array(1024),hg:new Uint32Array(1024),x:new Uint32Array(1024),uh:new Uint32Array(1024),ua:new Uint32Array(1024),ud:new Uint32Array(1024),uc:new Uint32Array(1024)};
 for(let y=0;y<32;y++)for(let x=0;x<32;x++){const e=x<3||x>28||y<3||y>28;
  if(x>=2&&x<30&&y>=2&&y<30){lootTex.a[y*32+x]=e?pack(90,70,0):((x>>3)&1&&y>12&&y<20?pack(60,40,0):pack(255,200,30));
  const cr=(Math.abs(x-16)<4&&y>7&&y<25)||(Math.abs(y-16)<4&&x>7&&x<25);lootTex.h[y*32+x]=e?pack(230,230,230):cr?pack(230,30,50):pack(245,245,245);}}
 let nades=[],hpS=100,hpG=100,lastRT=0,aiming=false,enemies=[],sorted=[],running=false,over=false,last=0,spawnT=0,ammoT=0,lootT=8,upgradeT=16,loot=[],upgrades=[],hitT=-1e4,shotT=-1e4,raf=0;
 const keys={};
 // ===== WAVES / BOSS / UNLOCKS =====
-const BASE_HP=100,HP_STEP=50,BOSS_HP_MUL=5,WAVE_SIZE=5,BREAK_TIME=4,UNLOCK_BURST=10,UNLOCK_AUTO=30;
-const WAVE={n:0,state:'break',t:2,queue:0,bossQ:false,hp:BASE_HP,bossesDone:0,boss:false,spawnT:0};
+const BASE_HP=100,HP_STEP=50,BOSS_HP_MUL=2,BOSS_DMG=1.5,NORMAL_START=5,THROWER_START=2,MAX_ALIVE=14,BREAK_TIME=4,UNLOCK_BURST=10,UNLOCK_AUTO=30;
+const SHIELD_LIFE=3,SHIELD_CD=5,SHIELD_DPS=40,BOSS_GREN_CD=6,THROWER_CD=4.5;
+const WAVE={n:0,state:'break',t:2,queue:0,tQueue:0,bossQ:false,hp:BASE_HP,bossesDone:0,boss:false,spawnT:0};
 let bannerUntil=0;
 function banner(txt){$("banner").textContent=txt;bannerUntil=performance.now()+2600;}
 const modeOpen=m=>m===0||(m===1&&P.kills>=UNLOCK_BURST)||(m===2&&P.kills>=UNLOCK_AUTO);
 function startWave(){WAVE.n++;WAVE.boss=WAVE.n%2===0;WAVE.hp=BASE_HP+HP_STEP*WAVE.bossesDone;
- WAVE.queue=WAVE_SIZE;WAVE.bossQ=WAVE.boss;WAVE.state='spawn';WAVE.spawnT=0;
+ WAVE.queue=NORMAL_START+WAVE.n-1;WAVE.tQueue=THROWER_START+WAVE.n-1;WAVE.bossQ=WAVE.boss;WAVE.state='spawn';WAVE.spawnT=0;
  banner("WAVE "+WAVE.n+(WAVE.boss?" - BOSS INCOMING":"")+"  ("+WAVE.hp+" HP)");hud();}
 function waveUpdate(dt){
  if(WAVE.state==='break'){WAVE.t-=dt;if(WAVE.t<=0)startWave();}
  else if(WAVE.state==='spawn'){WAVE.spawnT-=dt;
-  if(WAVE.spawnT<=0){WAVE.spawnT=0.5;
-   if(WAVE.bossQ){if(spawnEnemy(true))WAVE.bossQ=false;}
-   else if(WAVE.queue>0){if(spawnEnemy(false))WAVE.queue--;}
-   if(!WAVE.bossQ&&WAVE.queue<=0)WAVE.state='fight';
-   hud();}}
+  if(WAVE.spawnT<=0&&enemies.length<MAX_ALIVE){
+   let k=null;
+   if(WAVE.bossQ)k='boss';
+   else if(WAVE.tQueue>0&&(WAVE.queue<=0||Math.random()<0.35))k='thrower';
+   else if(WAVE.queue>0)k='normal';
+   if(k&&spawnEnemy(k)){WAVE.spawnT=0.5;
+    if(k==='boss')WAVE.bossQ=false;else if(k==='thrower')WAVE.tQueue--;else WAVE.queue--;
+    hud();}
+   if(!WAVE.bossQ&&WAVE.queue<=0&&WAVE.tQueue<=0)WAVE.state='fight';}}
  else if(enemies.length===0){
   if(WAVE.boss)WAVE.bossesDone++;
   banner("WAVE "+WAVE.n+" CLEARED"+(WAVE.boss?" - ENEMIES +"+HP_STEP+" HP":""));
   WAVE.state='break';WAVE.t=BREAK_TIME;hud();}}
 function killEnemy(e){const i=enemies.indexOf(e);if(i<0)return;enemies.splice(i,1);
- P.kills++;P.score+=e.boss?500:100;P.ammo=Math.min(P.maxAmmo,P.ammo+(e.boss?20:6));
+ P.kills++;P.score+=e.boss?500:e.thrower?150:100;P.ammo=Math.min(P.maxAmmo,P.ammo+(e.boss?20:6));
  if(Math.random()<0.35)dropLoot(e.x,e.y,(r=>r<0.55?'a':r<0.8?'g':'h')(Math.random()));
  if(e.boss)dropUpgrade(e.x,e.y);else if(Math.random()<0.2)dropUpgrade(e.x,e.y);
  if(P.kills===UNLOCK_BURST)banner("BURST FIRE UNLOCKED  (V / MODE)");
  else if(P.kills===UNLOCK_AUTO)banner("FULL AUTO UNLOCKED  (V / MODE)");
  hud();}
+// ===== BOSS SHIELD =====
+function placeShield(e){const s=e.shield,cx=e.x+e.shU.x*1.1,cy=e.y+e.shU.y*1.1,hw=1.2;
+ s.ax=cx-e.shU.y*hw;s.ay=cy+e.shU.x*hw;s.bx=cx+e.shU.y*hw;s.by=cy-e.shU.x*hw;}
+function deployShield(e){const dx=P.x-e.x,dy=P.y-e.y,l=Math.hypot(dx,dy)||1;
+ e.shU={x:dx/l,y:dy/l};e.shield={ax:0,ay:0,bx:0,by:0};placeShield(e);e.shLife=SHIELD_LIFE;e.shCD=SHIELD_CD;sfx('ads');}
+function damageEnemy(e,dmg){e.hp-=dmg;e.flash=performance.now();if(e.boss&&e.hp>0&&e.shCD<=0)deployShield(e);}
+function segT(ox,oy,dx,dy,s){const ex=s.bx-s.ax,ey=s.by-s.ay,den=dx*ey-dy*ex;if(Math.abs(den)<1e-9)return Infinity;
+ const qx=s.ax-ox,qy=s.ay-oy,t=(qx*ey-qy*ex)/den,u=(qx*dy-qy*dx)/den;return(t>0&&u>=0&&u<=1)?t:Infinity;}
+function shieldBlocks(e,x,y){const s=e.shield;if(!s)return false;const dx=e.x-x,dy=e.y-y,l=Math.hypot(dx,dy)||1e-6;return segT(x,y,dx/l,dy/l,s)<l;}
+function distSeg(px,py,s){const ex=s.bx-s.ax,ey=s.by-s.ay,l2=ex*ex+ey*ey||1e-9;let u=((px-s.ax)*ex+(py-s.ay)*ey)/l2;u=u<0?0:u>1?1:u;return Math.hypot(px-(s.ax+ex*u),py-(s.ay+ey*u));}
+function throwEnemyGrenade(e,dist){const dx=P.x-e.x,dy=P.y-e.y,l=dist||1,sp=Math.min(10,dist/0.78);
+ nades.push({x:e.x,y:e.y,z:0.8,vx:dx/l*sp,vy:dy/l*sp,vz:2.5,fuse:1.8,t:"hg",hostile:true,dmg:(e.boss?35:28)*(e.dmgMul||1),rad:e.boss?2.8:2.4});sfx('throw');}
+function enemyAbilities(e,dt,d2){
+ if(e.boss){
+  if(e.shCD>0)e.shCD-=dt;
+  if(e.shLife>0){e.shLife-=dt;if(e.shLife<=0)e.shield=null;else placeShield(e);}
+ }
+ if(e.boss||e.thrower){
+  if(e.gCD===undefined)e.gCD=e.boss?3:1.5+Math.random()*2.5;
+  if(e.gCD>0)e.gCD-=dt;
+  else if(d2>9&&d2<196&&los(e.x,e.y,P.x,P.y)){throwEnemyGrenade(e,Math.sqrt(d2));e.gCD=e.boss?BOSS_GREN_CD:THROWER_CD;}
+ }
+ return(e.shield&&distSeg(P.x,P.y,e.shield)<0.35)?SHIELD_DPS*dt:0;}
 const $=id=>document.getElementById(id);
 const solid=(x,y)=>x<0||y<0||x>=MW||y>=MH||map[(y|0)*MW+(x|0)]!==0;
-function spawnEnemy(boss){for(let i=0;i<160;i++){const x=1+((Math.random()*(MW-2))|0)+0.5,y=1+((Math.random()*(MH-2))|0)+0.5;
+function spawnEnemy(kind){const boss=kind==='boss',th=kind==='thrower';
+ for(let i=0;i<160;i++){const x=1+((Math.random()*(MW-2))|0)+0.5,y=1+((Math.random()*(MH-2))|0)+0.5;
  if(solid(x,y))continue;const dx=x-P.x,dy=y-P.y;if(dx*dx+dy*dy<64)continue;
  const hp=WAVE.hp*(boss?BOSS_HP_MUL:1);
- enemies.push({x,y,hp,maxHp:hp,boss:!!boss,scale:boss?1.7:1,speedMul:boss?1.5:1,dmgMul:boss?1.5:1,flash:0,path:[],pathAt:0,pathTimer:Math.random()*0.25,targetCell:-1,stuck:0,lastX:x,lastY:y});
+ enemies.push({x,y,hp,maxHp:hp,boss,thrower:th,scale:boss?1.7:1,speedMul:1,dmgMul:boss?BOSS_DMG:1,hold:th?4.5:0.3,shCD:0,shLife:0,shield:null,flash:0,path:[],pathAt:0,pathTimer:Math.random()*0.25,targetCell:-1,stuck:0,lastX:x,lastY:y});
  sfx('spawn');return true;}return false;}
 function reset(){P.x=2.5;P.y=2.5;P.a=0.6;P.hp=P.maxHp=100;P.mag=P.magCap=12;P.ammo=12;P.damage=20;P.maxAmmo=60;P.kills=0;P.upH=P.upA=P.upD=P.upC=0;P.reload=0;P.bloom=0;P.gren=2;nades=[];hpS=hpG=100;dashT=dashCD=0;dmgNums=[];burstLeft=0;trigger=false;fireCD=0;fmode=0;P.score=0;enemies=[];loot=[];upgrades=[];lootT=8;upgradeT=16;P.pitch=0;P.aim=0;aiming=false;$('aim').classList.remove('on');over=false;spawnT=0;
- Object.assign(WAVE,{n:0,state:'break',t:2,queue:0,bossQ:false,hp:BASE_HP,bossesDone:0,boss:false,spawnT:0});hud();}
+ Object.assign(WAVE,{n:0,state:'break',t:2,queue:0,tQueue:0,bossQ:false,hp:BASE_HP,bossesDone:0,boss:false,spawnT:0});buildMinimap();hud();}
 function hud(){$("sc").textContent="Score "+P.score;$("hptxt").textContent="HP "+Math.max(0,Math.ceil(P.hp))+" / "+P.maxHp;$("gr").textContent="Nades "+P.gren;$("fm").textContent=FM[fmode];
  $("am").textContent=P.reload>0?"RELOADING...":"Ammo "+P.mag+" · "+P.ammo+"/"+P.maxAmmo+" (mag "+P.magCap+")";
  $("ups").textContent="UPG H"+P.upH+" A"+P.upA+" D"+P.upD+" C"+P.upC+" · DMG "+P.damage;
- $("wv").textContent="Wave "+WAVE.n+(WAVE.state==='break'?" (next soon)":" · Left "+(enemies.length+WAVE.queue+(WAVE.bossQ?1:0)));
+ $("wv").textContent="Wave "+WAVE.n+(WAVE.state==='break'?" (next soon)":" · Left "+(enemies.length+WAVE.queue+WAVE.tQueue+(WAVE.bossQ?1:0)));
  for(const [id,need,name] of [["ubB",UNLOCK_BURST,"BURST"],["ubA",UNLOCK_AUTO,"AUTO"]]){const b=$(id),done=P.kills>=need;
   b.classList.toggle("done",done);b.children[0].style.width=Math.min(100,P.kills/need*100)+"%";
   b.children[1].textContent=done?name+" UNLOCKED":name+" "+P.kills+"/"+need;}}
@@ -175,7 +210,9 @@ function shoot(){if(!running||P.reload>0)return;if(P.mag<=0){if(P.ammo<=0)sfx('e
  const spread=curSpread();P.bloom=Math.min(1,P.bloom+0.3);const yaw=P.a+(Math.random()*2-1)*spread;P.pitchAng=Math.atan2(P.pitch*RH,focal)+(Math.random()*2-1)*spread;const dx=Math.cos(yaw),dy=Math.sin(yaw),wd=getWallDistance(dx,dy);let best=null,bt=1e9;
  for(const e of enemies){const sc=e.scale||1,ex=e.x-P.x,ey=e.y-P.y,t=ex*dx+ey*dy;if(t<=0||t>=wd||t>=bt)continue;
   if(Math.abs(ex*dy-ey*dx)<0.35*sc){const hh=Math.tan(P.pitchAng||0)*t;if(hh>-0.5&&hh<0.45+0.4*(sc-1)){best=e;bt=t;}}}
- if(best){best.hp-=P.damage;best.flash=performance.now();const dead=best.hp<=0;sfx(dead?'die':'hit');hitMark(dead);addDmg(best.x,best.y,P.damage,dead?'#ff5a4d':'#fff3a0');if(dead)killEnemy(best);}
+ let ms=Infinity;for(const e of enemies){if(e.shield){const t=segT(P.x,P.y,dx,dy,e.shield);if(t<ms)ms=t;}}
+ if(ms<bt&&ms<wd){best=null;addDmg(P.x+dx*ms,P.y+dy*ms,"BLOCKED","#7df");sfx('bounce');}
+ if(best){damageEnemy(best,P.damage);const dead=best.hp<=0;sfx(dead?'die':'hit');hitMark(dead);addDmg(best.x,best.y,P.damage,dead?'#ff5a4d':'#fff3a0');if(dead)killEnemy(best);}
  hud();}
 function move(dt,fx,fy,sprint){const l=Math.hypot(fx,fy);if(l<0.01)return;if(l>1){fx/=l;fy/=l;}
  const sp=SPEED*(sprint?SPRINT:1)*(1-0.4*P.aim)*dt,ca=Math.cos(P.a),sa=Math.sin(P.a);
@@ -229,11 +266,11 @@ function musicTick(){if(!actx||actx.state!=="running")return;applyVol();
   if(st===0){tone(mtof(r+12),2.0,"sine",0.12,0,t,musG);tone(mtof(r+12+THIRD[bar]),2.0,"sine",0.08,0,t,musG);}
   if(enemies.length>=4)tone(mtof(r+24+[0,THIRD[bar],7,12][st&3]),0.2,"triangle",0.09,0,t,musG);
   nextNote+=0.25;mstep++;}}
-for(let y=0;y<32;y++)for(let x=0;x<32;x++){const dx=x-16,dy=y-18,r2=dx*dx+dy*dy;let c=0;
- if(r2<110){const hl=dx<0&&dy<0?30:0;c=((x+y)%9===0)?pack(35,80,35):pack(55+hl,115+hl,55+hl);}
- if(x>=13&&x<=19&&y>=3&&y<=9)c=pack(175,175,180);
- if(x>=20&&x<=25&&y>=5&&y<=6)c=pack(240,200,40);
- lootTex.g[y*32+x]=c;
+for(let y=0;y<32;y++)for(let x=0;x<32;x++){const dx=x-16,dy=y-18,r2=dx*dx+dy*dy;let c=0,h=0;
+ if(r2<110){const hl=dx<0&&dy<0?30:0;c=((x+y)%9===0)?pack(35,80,35):pack(55+hl,115+hl,55+hl);h=((x+y)%9===0)?pack(100,20,20):pack(200+hl,45+hl,35+hl);}
+ if(x>=13&&x<=19&&y>=3&&y<=9){c=pack(175,175,180);h=c;}
+ if(x>=20&&x<=25&&y>=5&&y<=6){c=pack(240,200,40);h=c;}
+ lootTex.g[y*32+x]=c;lootTex.hg[y*32+x]=h;
  const d=Math.hypot(x-16,y-16)/15;lootTex.x[y*32+x]=d<0.72+0.28*rnd(x*3,y*3)?pack(255,Math.max(0,235-215*d)|0,Math.max(0,120-120*d)|0):0;
  const diamond=Math.abs(x-16)+Math.abs(y-16)<13,edge=Math.abs(x-16)+Math.abs(y-16)>9;
  lootTex.uh[y*32+x]=diamond?(edge?pack(90,15,20):pack(255,65,75)):0;
@@ -247,10 +284,13 @@ let lastThrow=0;
 function throwGrenade(){const now=performance.now();if(!running||P.gren<=0||now-lastThrow<600)return;lastThrow=now;P.gren--;sfx("throw");
  const dx=Math.cos(P.a),dy=Math.sin(P.a);let x=P.x+dx*0.4,y=P.y+dy*0.4;if(solid(x,y)){x=P.x;y=P.y;}
  nades.push({x,y,z:0.5,vx:dx*7,vy:dy*7,vz:2.5+P.pitch*8,fuse:2,t:"g"});hud();}
-function explode(x,y,now){sfx("boom");nades.push({x,y,z:0.4,blast:now,t:"x"});
- for(let i=enemies.length-1;i>=0;i--){const e=enemies[i],d=Math.hypot(e.x-x,e.y-y);if(d>3.2||!los(x,y,e.x,e.y))continue;
-  const dm=d<1.6?80:30;e.hp-=dm;e.flash=now;addDmg(e.x,e.y,dm,'#ffa030');hitMark(e.hp<=0);if(e.hp<=0)killEnemy(e);}
- const d=Math.hypot(P.x-x,P.y-y);if(d<2.6&&los(x,y,P.x,P.y)){P.hp-=45*(1-d/2.6);hitT=now;hurtSfx(now);hud();if(P.hp<=0)endGame();}
+function explode(x,y,now,hostile,hd,hr){sfx("boom");nades.push({x,y,z:0.4,blast:now,t:"x"});
+ if(!hostile){
+  for(let i=enemies.length-1;i>=0;i--){const e=enemies[i],d=Math.hypot(e.x-x,e.y-y);if(d>3.2||!los(x,y,e.x,e.y)||shieldBlocks(e,x,y))continue;
+   const dm=d<1.6?80:30;damageEnemy(e,dm);e.flash=now;addDmg(e.x,e.y,dm,'#ffa030');hitMark(e.hp<=0);if(e.hp<=0)killEnemy(e);}
+ }
+ const RAD=hostile?hr:2.6,BASE=hostile?hd:45,d=Math.hypot(P.x-x,P.y-y);
+ if(d<RAD&&los(x,y,P.x,P.y)){P.hp-=BASE*(1-d/RAD);hitT=now;hurtSfx(now);hud();if(P.hp<=0)endGame();}
  hud();}
 function updateNades(dt,now){for(let i=nades.length-1;i>=0;i--){const g=nades[i];
  if(g.blast!==undefined){if(now-g.blast>450)nades.splice(i,1);continue;}
@@ -260,7 +300,7 @@ function updateNades(dt,now){for(let i=nades.length-1;i>=0;i--){const g=nades[i]
  if(solid(nx,g.y))g.vx=-g.vx*0.5;else g.x=nx;
  if(solid(g.x,ny))g.vy=-g.vy*0.5;else g.y=ny;
  if(g.z<0.01){const f=Math.pow(0.05,dt);g.vx*=f;g.vy*=f;}
- if(g.fuse<=0){nades.splice(i,1);explode(g.x,g.y,now);if(!running)return;}}}
+ if(g.fuse<=0){nades.splice(i,1);explode(g.x,g.y,now,g.hostile,g.dmg,g.rad);if(!running)return;}}}
 
 let fmode=0,burstLeft=0,fireCD=0,trigger=false,modeT=-1e4,hitMk={t:-1e4,k:false},dmgNums=[],moveAmt=0,bobT=0,spin=0,dsK=-1,dashT=0,dashCD=0,dashDX=0,dashDY=1;
 const FM=["SINGLE","BURST","AUTO"],WLEN=[216,296,256];
@@ -366,7 +406,7 @@ function clearLine(x0,y0,x1,y1,pad){
 
 function updateEnemyAI(e,dt,now){
  const ENEMY_SPEED=1.9*(e.speedMul||1);
- const HOLD=0.3;
+ const HOLD=e.hold||0.3;
 
  if(!e.aiInit){e.aiInit=true;e.path=null;e.pathAt=0;e.pathTimer=0;e.stuck=0;e.reroute=0;}
  if(e.reroute>0)e.reroute-=dt;
@@ -431,7 +471,7 @@ function update(dt,now){
   if(l.t==="a"){P.ammo=Math.min(P.maxAmmo,P.ammo+12);sfx("ammo");}else if(l.t==="g"){P.gren=Math.min(MAXG,P.gren+1);sfx("ammo");}else{P.hp=Math.min(P.maxHp,P.hp+30);sfx("health");}loot.splice(i,1);hud();}}
  for(let i=upgrades.length-1;i>=0;i--){const u=upgrades[i];if((u.x-P.x)**2+(u.y-P.y)**2<0.4){applyUpgrade(u);upgrades.splice(i,1);}}
  let dmg=0;
- for(const e of enemies){const d2=updateEnemyAI(e,dt,now);if(d2<(e.boss?0.9:0.45))dmg+=18*dt*(e.dmgMul||1);}
+ for(const e of enemies){const d2=updateEnemyAI(e,dt,now);dmg+=enemyAbilities(e,dt,d2);if(d2<(e.boss?0.9:0.45))dmg+=18*dt*(e.dmgMul||1);}
  if(dmg>0&&dashT<=0){P.hp-=dmg;hitT=now;hurtSfx(now);hud();if(P.hp<=0)endGame();}}
 function startReload(){if(P.reload>0||P.mag>=P.magCap||P.ammo<=0)return;P.reload=1.5;sfx('reload');hud();}
 function endGame(){over=true;running=false;sfx('gameover');if(document.pointerLockElement)document.exitPointerLock();
@@ -462,11 +502,22 @@ function render(now){
  sorted.sort((a,b)=>b.d2-a.d2);
  const inv=1/(plX*dirY-dirX*plY);
  for(const e of sorted){const dx=e.x-P.x,dy=e.y-P.y,tx=inv*(dirY*dx-dirX*dy),ty=inv*(-plY*dx+plX*dy);if(ty<0.15)continue;
-  const sxc=(W/2)*(1+tx/ty),isG=e.fuse!==undefined,isB=e.blast!==undefined,isL=!!e.t,size=focal/ty*(isB?0.6+3*Math.min(1,(now-e.blast)/400):isG?0.22:isL?0.4:0.9*(e.scale||1)),x0=Math.floor(sxc-size/2),x1=Math.floor(sxc+size/2);
+  const sxc=(W/2)*(1+tx/ty),isG=e.fuse!==undefined,isB=e.blast!==undefined,isL=!!e.t,size=focal/ty*(isB?0.6+3*Math.min(1,(now-e.blast)/400):isG?(e.hostile?0.32:0.22):isL?0.4:0.9*(e.scale||1)),x0=Math.floor(sxc-size/2),x1=Math.floor(sxc+size/2);
   const yb=Math.floor((isG||isB)?hz+focal/ty*(0.5-e.z)+size/2:hz+focal/ty/2-(isL?size*(0.15+0.1*Math.sin(now/300+e.x)):0)),yt=yb-Math.floor(size),sh=Math.min(1,1/(1+Math.sqrt(e.d2)*0.18)),fl=now-e.flash<120;
   for(let x=Math.max(0,x0);x<=Math.min(W-1,x1);x++){if(ty>=zbuf[x])continue;const u=((x-x0)/size*ST)|0;
-   for(let y=Math.max(0,yt);y<=Math.min(H-1,yb);y++){const v=((y-yt)/size*ST)|0;const c=(isL?lootTex[e.t]:e.boss?bossTex:enemyTex)[(v&31)*ST+(u&31)];if(!c)continue;
+   for(let y=Math.max(0,yt);y<=Math.min(H-1,yb);y++){const v=((y-yt)/size*ST)|0;const c=(isL?lootTex[e.t]:e.boss?bossTex:e.thrower?throwerTex:enemyTex)[(v&31)*ST+(u&31)];if(!c)continue;
     px32[y*W+x]=fl?pack(255,255,255):(255<<24)|(((c>>16&255)*sh|0)<<16)|(((c>>8&255)*sh|0)<<8)|((c&255)*sh|0);}}}
+ // boss shield panels (translucent, drawn over sprites)
+ for(const e of enemies){const s=e.shield;if(!s)continue;
+  const ex=s.bx-s.ax,ey=s.by-s.ay,fade=Math.min(1,Math.max(0,e.shLife)/0.4);
+  for(let x=0;x<W;x++){const cx=2*x/W-1,rdx=dirX+plX*cx,rdy=dirY+plY*cx;
+   const den=rdx*ey-rdy*ex;if(Math.abs(den)<1e-9)continue;
+   const qx=s.ax-P.x,qy=s.ay-P.y,t=(qx*ey-qy*ex)/den,u=(qx*rdy-qy*rdx)/den;
+   if(t<0.1||t>=zbuf[x]||u<0||u>1)continue;
+   const lh=focal/t,yb=Math.floor(hz+lh/2),yt=Math.floor(yb-lh*0.8);
+   for(let y=Math.max(0,yt);y<=Math.min(H-1,yb);y++){
+    const edge=u<0.04||u>0.96||y-yt<2,a=(edge?0.8:0.38)*fade,c=px32[y*W+x],r=c&255,g=(c>>8)&255,b=(c>>16)&255;
+    px32[y*W+x]=(255<<24)|(((b+(255-b)*a)|0)<<16)|(((g+(220-g)*a)|0)<<8)|((r+(90-r)*a)|0);}}}
  if(now-shotT<60){const cx=W>>1;for(let y=half-3;y<=half+3;y++)for(let x=cx-3;x<=cx+3;x++)px32[y*W+x]=pack(255,240,120);}
  bctx.putImageData(img,0,0);vctx.imageSmoothingEnabled=false;vctx.drawImage(buf,0,0,view.width,view.height);
  vctx.textAlign="center";vctx.textBaseline="middle";vctx.font="bold "+Math.round(view.height*0.04)+"px system-ui";vctx.lineJoin="round";
@@ -478,8 +529,11 @@ function render(now){
  vctx.globalAlpha=1;
  drawWeaponView(now);
  const hmEl=$("hitm");hmEl.style.opacity=Math.max(0,1-(now-hitMk.t)/220);hmEl.style.setProperty("--c",hitMk.k?"#f33":"#fff");
- mctx.clearRect(0,0,96,96);mctx.drawImage(mmCache,0,0,96,96);
- for(const e of enemies){mctx.fillStyle=e.boss?"#c6f":"#f33";const s=e.boss?6:4;mctx.fillRect(e.x*MS-s/2,e.y*MS-s/2,s,s);}
+ // minimap (cached image rebuilt from the live map array)
+ mctx.clearRect(0,0,128,128);mctx.drawImage(mmCache,0,0);
+ for(const e of enemies){mctx.fillStyle=e.boss?"#c6f":e.thrower?"#f90":"#f33";const s=e.boss?7:4;mctx.fillRect(e.x*MS-s/2,e.y*MS-s/2,s,s);
+  if(e.shield){mctx.strokeStyle="#6df";mctx.lineWidth=2;mctx.beginPath();mctx.moveTo(e.shield.ax*MS,e.shield.ay*MS);mctx.lineTo(e.shield.bx*MS,e.shield.by*MS);mctx.stroke();mctx.lineWidth=1;}}
+ for(const g of nades){if(g.hostile){mctx.fillStyle="#f22";mctx.fillRect(g.x*MS-2,g.y*MS-2,4,4);}}
  for(const l of loot){mctx.fillStyle=l.t==="a"?"#fc3":l.t==="g"?"#6f6":"#fff";mctx.fillRect(l.x*MS-1.5,l.y*MS-1.5,3,3);}
  for(const u of upgrades){mctx.fillStyle=u.t==="uh"?"#f44":u.t==="ua"?"#2df":u.t==="uc"?"#7e4":"#fa3";mctx.fillRect(u.x*MS-2,u.y*MS-2,4,4);}
  mctx.fillStyle="#0f8";mctx.fillRect(P.x*MS-2,P.y*MS-2,4,4);
@@ -489,7 +543,9 @@ function render(now){
  crossEl.style.setProperty("--g",(2+Math.tan(curSpread())*(innerWidth/2)/curPL).toFixed(1)+"px");crossEl.style.opacity=Math.max(0,1-P.aim/0.3);
  $("flash").style.opacity=Math.max(0,0.5*(1-(now-hitT)/300));
  const bo=enemies.find(e=>e.boss),bd=$("boss");
- if(bo){bd.classList.add("on");$("bossName").textContent="BOSS  "+Math.max(0,Math.ceil(bo.hp))+" / "+bo.maxHp;$("bossFill").style.width=Math.max(0,bo.hp/bo.maxHp*100)+"%";}
+ if(bo){bd.classList.add("on");$("bossName").textContent="BOSS  "+Math.max(0,Math.ceil(bo.hp))+" / "+bo.maxHp+(bo.shield?"  [SHIELDED]":"");
+  $("bossFill").style.width=Math.max(0,bo.hp/bo.maxHp*100)+"%";
+  $("bossFill").style.background=bo.shield?"linear-gradient(#aef,#4ab)":"linear-gradient(#b878ff,#7a2fd0)";}
  else bd.classList.remove("on");
  $("banner").style.opacity=clamp((bannerUntil-now)/600,0,1);}
 function loop(now){if(!running)return;let dt=(now-last)/1000;last=now;if(dt>0.1)dt=0.1;update(dt,now);if(running)render(now);raf=requestAnimationFrame(loop);}
