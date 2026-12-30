@@ -1,16 +1,16 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>RayStrike Co-op</title>
+<title>RayStrike: Dead City</title>
 <style>
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif;color:#fff;touch-action:none}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;background:#000}
-#hud{position:fixed;left:0;right:0;top:36px;display:flex;gap:16px;padding:10px 150px 10px 14px;flex-wrap:wrap;font-weight:700;text-shadow:0 0 6px #000;pointer-events:none}
+#hud{position:fixed;left:0;right:0;top:36px;display:flex;gap:16px;padding:10px 190px 10px 14px;flex-wrap:wrap;font-weight:700;text-shadow:0 0 6px #000;pointer-events:none}
 #flash{position:fixed;inset:0;background:#f00;opacity:0;pointer-events:none}
 #cross{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none;--g:20px}#cross i{position:absolute;background:#0ff;box-shadow:0 0 2px #000}#cross .v{width:2px;height:9px;left:-1px}#cross .h{width:9px;height:2px;top:-1px}#cross .u{top:calc(-9px - var(--g))}#cross .d{top:var(--g)}#cross .l{left:calc(-9px - var(--g))}#cross .r{left:var(--g)}#cross b{position:absolute;width:3px;height:3px;left:-1.5px;top:-1.5px;background:#f44;border-radius:50%}#cross.ads i{background:#fff}
 #aim.on{background:#0cfb}
-#mini{position:fixed;right:10px;top:10px;width:128px;height:128px;border:1px solid #0ff8;background:#000a;pointer-events:none}
+#mini{position:fixed;right:10px;top:10px;width:160px;height:160px;border:1px solid #0ff8;background:#000a;pointer-events:none}
 #overlay,#gameOver,#settings{position:fixed;inset:0;background:#000d;display:grid;place-content:center;text-align:center;gap:14px;padding:20px}
 #overlay.hidden,#gameOver.hidden,#settings.hidden{display:none !important}
 button{font:700 18px system-ui;padding:12px 28px;border:0;border-radius:10px;background:#0cf;color:#012}
@@ -58,15 +58,15 @@ small{opacity:.75}
 #down{position:fixed;left:0;right:0;top:38%;text-align:center;font:800 clamp(18px,4.5vw,36px) system-ui;color:#f66;text-shadow:0 0 10px #000,2px 2px 0 #000;display:none;pointer-events:none;padding:0 10px}
 </style></head><body>
 <canvas id="view"></canvas>
-<canvas id="mini" width="128" height="128"></canvas>
+<canvas id="mini" width="160" height="160"></canvas>
 <div id="boss"><div id="bossName">BOSS</div><div id="bossBar"><div id="bossFill"></div></div></div>
 <div id="banner"></div><div id="down"></div>
 <div id="unlocks"><div class="ub" id="ubB"><i></i><span></span></div><div class="ub" id="ubA"><i></i><span></span></div></div>
 <div id="flash"></div><div id="hitm"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div><div id="cross"><i class="v u"></i><i class="v d"></i><i class="h l"></i><i class="h r"></i><b></b></div>
-<div id="hud"><span id="sc">Score 0</span><div id="hpwrap"><div id="hpghost"></div><div id="hpfill"></div><span id="hptxt">HP 100</span></div><span id="am">Ammo 30</span><span id="gr">Nades 2</span><span id="wv">Wave 0</span><span id="room"></span><span id="rvv"></span><span id="fm">SINGLE</span><span id="ds">Dash READY</span><span id="ups">UPG H0 A0 D0 C0</span></div>
+<div id="hud"><span id="sc">Score 0</span><div id="hpwrap"><div id="hpghost"></div><div id="hpfill"></div><span id="hptxt">HP 100</span></div><span id="am">Ammo 30</span><span id="gr">Nades 2</span><span id="wv">Wave 0</span><span id="room"></span><span id="cmp"></span><span id="rvv"></span><span id="fm">SINGLE</span><span id="ds">Dash READY</span><span id="ups">UPG H0 A0 D0 C0</span></div>
 <div id="touch"><div id="joystick"><div id="knob"></div></div><div id="dash" class="tb">DASH</div><div id="mode" class="tb">MODE</div><div id="nade" class="tb">NADE</div><div id="rel" class="tb">RELOAD</div><div id="aim" class="tb">AIM</div><div id="fire" class="tb">FIRE</div></div>
-<div id="overlay"><h1>RAYSTRIKE CO-OP</h1>
-<small>Desktop: WASD move, mouse look, left-click shoot, hold right-click or E to aim, Shift sprint, R reload, G grenade, C dash, V fire mode<br>Touch: joystick left, drag screen to look, AIM toggle, NADE, DASH, MODE, RELOAD + FIRE<br>Red = +25 max HP · Cyan = +3 magazine · Orange = +10 damage · Green = +5 max ammo (stackable, per player)<br>Kill 10 enemies to unlock BURST, 30 for AUTO (each player's own kills).<br>Co-op: up to 4 players. Every 5th boss kill earns a team revive; stand next to a downed teammate to revive them.</small>
+<div id="overlay"><h1>RAYSTRIKE: DEAD CITY</h1>
+<small>Desktop: WASD move, mouse look, left-click shoot, hold right-click or E to aim, Shift sprint, R reload, G grenade, C dash, V fire mode<br>Touch: joystick left, drag screen to look, AIM toggle, NADE, DASH, MODE, RELOAD + FIRE<br>Red = +25 max HP · Cyan = +3 magazine · Orange = +10 damage · Green = +5 max ammo (stackable, per player)<br>Zombie camps are scattered across the ruined city: 1 in 3 has a boss, and every camp cleared counts as a wave. Follow the camp arrow in the HUD.<br>Kill 10 enemies to unlock BURST, 30 for AUTO (each player's own kills).<br>Co-op: up to 4 players. Every 5th boss kill earns a team revive; stand next to a downed teammate to revive them.</small>
 <div class="btns"><button id="start">PLAY</button><button id="hostBtn">HOST CO-OP</button></div>
 <div class="btns"><input id="code" placeholder="CODE" maxlength="4" autocomplete="off"><button id="joinBtn">JOIN</button></div>
 <div id="netmsg"></div>
@@ -77,48 +77,157 @@ small{opacity:.75}
 <script>
 (function(){
 "use strict";
-const MAP_S=["################","#..............#","#.##....3...22.#","#.#.....3......#","#.#..11.....#..#","#....1......#..#","#..3333..2.....#","#..........##..#","#.....2.....#..#","#.##........#..#","#.#....333.....#","#.#............#","#...22.....3...#","#......1.......#","#.3....1....2..#","################"];
-const MW=32,MH=32,map=new Uint8Array(MW*MH);
-for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const c=MAP_S[y>>1][x>>1];map[y*MW+x]=c==="#"?1:c==="."?0:+c;}
+const MW=64,MH=64,map=new Uint8Array(MW*MH),ftype=new Uint8Array(MW*MH),CAMP_SPOTS=[];
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+(function genCity(){
+ const rng=mulberry32(20261230),plaza=new Uint8Array(MW*MH);
+ map.fill(5);
+ for(let y=2;y<MH-2;y++)for(let x=2;x<MW-2;x++)map[y*MW+x]=0;
+ const fill=(x0,y0,w,h,t)=>{for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)map[y*MW+x]=t;};
+ const clear=(x0,y0,w,h,p)=>{for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++){map[y*MW+x]=0;if(p)plaza[y*MW+x]=1;}};
+ const starts=[6,20,34,48],spots=[];
+ for(let bj=0;bj<4;bj++)for(let bi=0;bi<4;bi++){
+  const x0=starts[bi],y0=starts[bj],r=rng(),tile=1+((rng()*3)|0);
+  if(r<0.16){clear(x0,y0,10,10,1);for(const q of [[2,2],[7,2],[2,7],[7,7]])fill(x0+q[0],y0+q[1],1,1,4);spots.push([x0+5,y0+5]);}
+  else if(r<0.5){fill(x0,y0,10,10,tile);clear(x0+2,y0+2,6,6,1);const s=(rng()*4)|0;
+   if(s===0)clear(x0+4,y0,2,2,1);else if(s===1)clear(x0+4,y0+8,2,2,1);else if(s===2)clear(x0,y0+4,2,2,1);else clear(x0+8,y0+4,2,2,1);
+   fill(x0+2,y0+2,2,1,3);fill(x0+6,y0+7,2,1,3);spots.push([x0+5,y0+5]);}
+  else{fill(x0,y0,10,10,tile);if(r>0.78||rng()<0.4){if(rng()<0.5)clear(x0+4,y0,2,10,0);else clear(x0,y0+4,10,2,0);}}
+ }
+ for(let i=0;i<90;i++){const x=2+((rng()*60)|0),y=2+((rng()*60)|0);if(x<10&&y<10)continue;const k=rng(),hz=rng()<0.5;
+  let w=1,h=1,t=4;if(k<0.45){t=3;w=hz?2:1;h=hz?1:2;}else if(k<0.8){w=2;h=2;}
+  let ok=x+w<MW-2&&y+h<MH-2;for(let yy=y;ok&&yy<y+h;yy++)for(let xx=x;xx<x+w;xx++)if(map[yy*MW+xx]!==0||plaza[yy*MW+xx])ok=false;
+  if(ok)fill(x,y,w,h,t);}
+ const seen=new Uint8Array(MW*MH),stk=[3*MW+3];seen[stk[0]]=1;
+ while(stk.length){const c=stk.pop();for(const d of [1,-1,MW,-MW]){const n=c+d;if(n>=0&&n<MW*MH&&map[n]===0&&!seen[n]){seen[n]=1;stk.push(n);}}}
+ for(let i=0;i<MW*MH;i++)if(map[i]===0&&!seen[i])map[i]=1;
+ for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const i=y*MW+x;if(map[i]!==0)continue;let f=0;
+  if(plaza[i])f=2;else for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(map[(y+dy)*MW+x+dx]!==0)f=1;ftype[i]=f;}
+ const cand=spots.slice();for(const a of [4,18,32,46,60])for(const b of [4,18,32,46,60])cand.push([a,b]);
+ for(let i=cand.length-1;i>0;i--){const j=(rng()*(i+1))|0,t=cand[i];cand[i]=cand[j];cand[j]=t;}
+ for(const c of cand){if(CAMP_SPOTS.length>=8)break;
+  let ok=map[c[1]*MW+c[0]]===0&&map[(c[1]-1)*MW+c[0]]===0&&map[c[1]*MW+c[0]-1]===0&&seen[c[1]*MW+c[0]]===1;
+  if(Math.hypot(c[0]-4,c[1]-4)<20)ok=false;
+  for(const s of CAMP_SPOTS)if(Math.hypot(s[0]-c[0],s[1]-c[1])<13)ok=false;
+  if(ok)CAMP_SPOTS.push(c);}
+})();
 const T=64;
 const pack=(r,g,b)=>((255<<24)|(b<<16)|(g<<8)|r)>>>0;
 const rnd=(x,y)=>{let n=Math.sin(x*12.9898+y*78.233)*43758.5453;return n-Math.floor(n);};
 const r2=v=>Math.round(v*100)/100;
 function mkTex(fn){const a=new Uint32Array(T*T);for(let y=0;y<T;y++)for(let x=0;x<T;x++)a[y*T+x]=fn(x,y);return a;}
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
-const texBrick=mkTex((x,y)=>{const row=y>>4,off=(row&1)*16;const m=(y&15)<2||((x+off)&31)<2;const n=rnd(x>>1,y>>1)*30;
- return m?pack(150,145,135):pack(clamp(150+n,0,255),clamp(60+n*.4,0,255),clamp(45+n*.3,0,255));});
-const texNeon=mkTex((x,y)=>{const e=x<3||x>60||y<3||y>60;const s=(y%16)<2&&x>6&&x<58;
- if(e)return pack(30,40,60);if(s)return pack(0,230,255);const n=rnd(x,y)*12;return pack(18+n,24+n,44+n);});
-const texConc=mkTex((x,y)=>{const n=rnd(x,y)*40+rnd(x>>2,y>>2)*30;const v=clamp(100+n,0,255);const seam=(x&31)===0||(y&31)===0;return seam?pack(70,70,74):pack(v,v,v+4);});
-const texs=[null,texBrick,texNeon,texConc];
-const ST=32,enemyTex=new Uint32Array(ST*ST);
-for(let y=0;y<ST;y++)for(let x=0;x<ST;x++){let c=0;const dx=x-16,dy=y-16;
- if(y>=2&&y<10&&dx*dx+(y-6)*(y-6)<20)c=pack(200,60,60);
- else if(y>=10&&y<24&&Math.abs(dx)<(y<14?8:6))c=pack(120,20,150);
- else if(y>=24&&(Math.abs(dx-4)<3||Math.abs(dx+4)<3))c=pack(70,20,90);
- if(c&&y>=5&&y<=6&&(Math.abs(dx)===2))c=pack(255,255,0);
- enemyTex[y*ST+x]=c;}
-const bossTex=new Uint32Array(ST*ST);
-for(let i=0;i<ST*ST;i++){const c=enemyTex[i];if(!c)continue;const r=c&255,g=(c>>8)&255,b=(c>>16)&255;
- if(r>240&&g>240){bossTex[i]=pack(255,40,40);continue;}
- const l=(r+g+b)/3;bossTex[i]=pack((l*0.55+25)|0,(l*0.55+25)|0,(l*0.75+45)|0);}
-const throwerTex=new Uint32Array(ST*ST);
-{const mp=new Map([[pack(200,60,60),pack(235,175,45)],[pack(120,20,150),pack(25,150,115)],[pack(70,20,90),pack(15,85,65)],[pack(255,255,0),pack(255,255,255)]]);
- for(let i=0;i<ST*ST;i++){const c=enemyTex[i];throwerTex[i]=c?(mp.get(c)||c):0;}}
+const ST=32,SKYW=512,SKYBASE=100;
+const FOGR=84,FOGG=88,FOGB=120,FOGK=0.05;
+const lerp=(a,b,t)=>a+(b-a)*t;
+function rgb(r,g,b){return pack(clamp(r,0,255)|0,clamp(g,0,255)|0,clamp(b,0,255)|0);}
+function vn(x,y){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+ return lerp(lerp(rnd(xi,yi),rnd(xi+1,yi),u),lerp(rnd(xi,yi+1),rnd(xi+1,yi+1),u),v);}
+function addCracks(t,count,seed,col,len){const rg=mulberry32(seed);
+ for(let i=0;i<count;i++){let x=rg()*64,y=rg()*64,a=rg()*6.283;const L=len*(0.6+rg()*0.8);
+  for(let s=0;s<L;s++){t[((y|0)&63)*64+((x|0)&63)]=col;x+=Math.cos(a);y+=Math.sin(a);a+=(rg()-0.5)*0.9;if(rg()<0.04)a+=(rg()<0.5?1.1:-1.1);}}}
+// ---- walls ----
+const texRuin=mkTex((x,y)=>{
+ const n=rnd(x,y)*16,st=vn(x*0.15,y*0.02)*34*(y/64+0.3);
+ let r=86+n-st*0.5,g=96+n-st*0.4,b=112+n-st*0.1;
+ const cx=x&15,cy=y&31;
+ if(cx>=3&&cx<=12&&cy>=5&&cy<=22){
+  const h=rnd((x>>4)+7,(y>>5)+3),fr=(cx===3||cx===12||cy===5||cy===22);
+  if(h<0.42){const t=(cy-5)/17;r=14+t*16;g=20+t*20;b=34+t*30;if(fr){r=60;g=68;b=82;}if(((cx*3+cy*5)%11)===0&&rnd(x,y)>0.4){r+=40;g+=46;b+=56;}}
+  else if(h<0.72){const pl=(cy&3)===0;r=pl?44:70;g=pl?44:72;b=pl?52:80;r+=rnd(x,y)*10;}
+  else{const t=(cx+cy)/30;r=50+t*40;g=84+t*40;b=112+t*40;if(fr){r=60;g=68;b=82;}}
+ }
+ if(cy===24||cy===25){r*=0.7;g*=0.7;b*=0.75;}
+ if(((x*3+y*5+((rnd(x>>3,y>>3)*20)|0))%61)===0){r*=0.6;g*=0.6;b*=0.65;}
+ return rgb(r,g,b);});
+const texGlass=mkTex((x,y)=>{const px=x&15,py=y&15,cell=(x>>4)+(y>>4)*4,h=rnd(cell,11);
+ if(px===0||py===0)return rgb(22,32,46);
+ const t=(px+py)/30;let r=34+t*30,g=70+t*44,b=96+t*54;
+ if(h<0.18){r=12+rnd(x,y)*10;g=18+rnd(x,y)*10;b=28+rnd(x,y)*12;if((px===py||px+py===15||(Math.abs(px-8)+Math.abs(py-8))%6===0)&&rnd(x,y)>0.3){r=110;g=140;b=160;}}
+ else if(h<0.3){r+=40;g+=46;b+=50;}
+ const q=rnd(x,y)*8;return rgb(r+q,g+q,b+q);});
+const texCont=mkTex((x,y)=>{const rib=(x&7)<4,n=rnd(x,y)*10;let r=(rib?66:50)+n,g=(rib?96:76)+n,b=(rib?112:92)+n;
+ const rust=vn(x*0.1,y*0.08)*vn(x*0.4,y*0.05);if(rust>0.38&&y>20){r=lerp(r,112,0.6);g=lerp(g,78,0.6);b=lerp(b,66,0.6);}
+ if(x===31||x===32||y<3||y>60){r=26;g=34;b=44;}
+ if(y>26&&y<30&&x>8&&x<24){r=150;g=170;b=180;}
+ return rgb(r,g,b);});
+const texRubble=mkTex((x,y)=>{const bx=Math.floor((x+rnd(y>>3,1)*6)/8),by=y>>3,h=rnd(bx,by+20),n=rnd(x,y)*14;
+ const v=52+h*60;let r=v+n*0.6,g=v+4+n*0.6,b=v+16+n;
+ if(h>0.86){r=40;g=82;b=130;}
+ if(((x+((rnd(bx,by)*8)|0))&7)===0||(y&7)===0){r*=0.45;g*=0.45;b*=0.5;}
+ if(rnd(x>>1,y>>3)>0.97){r=110;g=84;b=70;}
+ return rgb(r,g,b);});
+const texWall=mkTex((x,y)=>{const n=rnd(x,y)*14,st=vn(x*0.12,y*0.03)*28;let r=104+n-st,g=112+n-st,b=126+n-st*0.5;
+ if(y>=44&&y<=58){if(((x+y)>>3)&1){r=150;g=190;b=204;}else{r=34;g=42;b=54;}r+=n*0.3;}
+ if(y<3||y>=60||(x&31)===0){r*=0.55;g*=0.55;b*=0.6;}
+ if(((x*5+y*3+((rnd(x>>3,y>>3)*20)|0))%67)===0){r*=0.55;g*=0.55;b*=0.6;}
+ return rgb(r,g,b);});
+const texs=[null,texRuin,texGlass,texCont,texRubble,texWall];
+// ---- broken street floors ----
+const floorAsphalt=mkTex((x,y)=>{const n=rnd(x,y)*14,p=vn(x*0.08,y*0.08)*18;return rgb(46+n+p,52+n+p,64+n+p);});
+{const t=floorAsphalt,rg=mulberry32(77);
+ for(let k=0;k<3;k++){const cx=rg()*64,cy=rg()*64,rx=3+rg()*4,ry=2+rg()*3;
+  for(let y=-8;y<=8;y++)for(let x=-10;x<=10;x++){const d=(x*x)/(rx*rx)+(y*y)/(ry*ry);if(d<1)t[((((cy+y)|0)&63)<<6)+(((cx+x)|0)&63)]=d<0.6?rgb(18,22,30):rgb(34,40,50);}}
+ for(let y=-4;y<=4;y++)for(let x=-9;x<=9;x++){const d=(x*x)/81+(y*y)/12;if(d<1)t[((((18+y)|0)&63)<<6)+(((44+x)|0)&63)]=d<0.35?rgb(88,120,160):rgb(58,84,120);}
+ addCracks(t,9,5,rgb(20,24,32),50);
+ for(let y=26;y<30;y++)for(let x=8;x<26;x++)if(rnd(x,y)>0.5)t[y*64+x]=rgb(118,130,150);}
+const floorSide=mkTex((x,y)=>{const n=rnd(x,y)*12,p=vn(x*0.1,y*0.1)*14;let r=92+n+p,g=100+n+p,b=112+n+p;
+ if((x&31)===0||(y&31)===0){r*=0.55;g*=0.55;b*=0.6;}
+ if(rnd(x>>1,y>>1)>0.93&&((x&31)<3||(y&31)<3)){r=44;g=84;b=76;}return rgb(r,g,b);});
+addCracks(floorSide,7,9,rgb(34,40,50),45);
+const floorPlaza=mkTex((x,y)=>{const t=((x>>4)+(y>>4))&1,n=rnd(x,y)*12;let r=(t?74:62)+n,g=(t?84:72)+n,b=(t?102:88)+n;
+ if((x&15)===0||(y&15)===0){r*=0.5;g*=0.5;b*=0.55;}if(vn(x*0.15,y*0.15)>0.72){r=44;g=78;b=72;}return rgb(r,g,b);});
+addCracks(floorPlaza,6,13,rgb(24,30,40),40);
+const floorTex=[floorAsphalt,floorSide,floorPlaza];
+// ---- gloomy evening sky ----
+const skyTex=new Uint32Array(SKYW*128);
+for(let u=0;u<SKYW;u++){
+ const far=14+rnd(u>>4,3)*30,near=8+Math.pow(rnd((u>>5)+40,5),1.6)*44,w=2*Math.PI/SKYW;
+ for(let v=0;v<128;v++){
+  const t=Math.min(1,v/100),tt=Math.pow(t,0.85);
+  let r=lerp(12,64,tt),g=lerp(16,70,tt),b=lerp(36,108,tt);
+  if(t>0.78){const k=(t-0.78)/0.22*0.8;r=lerp(r,128,k);g=lerp(g,104,k);b=lerp(b,136,k);}
+  const cl=Math.sin(w*3*u+1.7*Math.sin(v*0.11))*0.5+Math.sin(w*7*u+v*0.07)*0.3+Math.sin(w*13*u-v*0.2)*0.2,cm=cl*0.5+0.5;
+  const dens=cm>0.55?(cm-0.55)*2.2:0,band=Math.sin(v*0.09)*0.5+0.5,f=1-dens*0.35*(0.4+band);
+  r*=f;g*=f;b*=f;const q=rnd(u,v);r+=q*3;g+=q*3;b+=q*4;
+  if(v>=100-far&&v<100){r=48;g=54;b=82;}
+  if(v>=100-near&&v<100){r=18;g=22;b=38;if((u&3)===1&&(v%5)===2&&q>0.9){r=150;g=200;b=220;}}
+  if(v>=100){r=18;g=22;b=38;}
+  skyTex[v*SKYW+u]=rgb(r,g,b);}}
+// ---- zombies / survivors ----
+function drawFigure(o){
+ const N=ST,col=new Array(N*N).fill(null),bw=o.bulk||0,tw=6+bw;
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+  const dx=x-16,ax=Math.abs(dx),n=rnd(x*1.7+o.seed,y*2.3);let c=null;
+  if((dx*dx)/(16+bw*4)+((y-6.2)*(y-6.2))/21<1){
+   c=o.hood||o.skin;if(o.helmet&&y<=4)c=o.helmet;
+   if(o.visor){if(y>=4&&y<=8&&ax<=3)c=o.visor;if(y>=5&&y<=6&&ax>=1&&ax<=2)c=o.eye;}
+   else if(!o.helmet||y>4){if(y>=4&&y<=7&&ax>=1&&ax<=4)c=o.skinD;if(y>=5&&y<=6&&ax>=2&&ax<=3)c=o.eye;if(y===9&&ax<=2)c=o.skinD;}}
+  else if(y>=10&&y<=21&&ax<=tw){c=o.cloth;if(o.vest&&y>=11&&y<=19&&ax<=tw-1)c=o.vest;if(y===20)c=o.clothD;
+   if(!o.noRips){if(n>0.88)c=o.skin;else if(n<0.1)c=o.clothD;}}
+  else if(y>=11&&y<=22&&ax>tw&&ax<=tw+2+(bw>0?1:0)){c=y>=19?o.skin:(o.sleeve||o.cloth);}
+  else if(y>=22&&y<=31&&ax>=1&&ax<=4+(bw>1?1:0)&&!(o.limp&&dx>0&&y<25)){c=y>=30?o.clothD:o.pants;}
+  if(c&&o.glow&&n>0.96)c=o.glow;
+  col[y*N+x]=c;}
+ const t=new Uint32Array(N*N);
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x,c=col[i];if(!c)continue;
+  let f=(0.82+0.32*rnd(x*3.1+o.seed,y*1.3))*(x<16?1.12:0.88);
+  const edge=!(x>0&&col[i-1])||!(x<N-1&&col[i+1])||!(y>0&&col[i-N])||!(y<N-1&&col[i+N]);
+  if(edge)f*=0.55;if(c===o.eye||c===o.glow)f=1.15;
+  t[i]=rgb(c[0]*f,c[1]*f,c[2]*f);}
+ return t;}
+const enemyTex=drawFigure({seed:1,skin:[112,150,146],skinD:[34,52,54],cloth:[52,68,104],clothD:[26,34,58],pants:[34,44,70],eye:[200,255,250],limp:true});
+const throwerTex=drawFigure({seed:2,skin:[150,205,215],hood:[150,205,215],skinD:[60,100,112],visor:[24,64,84],eye:[190,255,120],cloth:[120,185,200],vest:[70,140,160],clothD:[40,70,86],pants:[80,120,140],noRips:true});
+const bossTex=drawFigure({seed:3,bulk:3,skin:[72,84,138],skinD:[22,26,58],cloth:[40,42,84],sleeve:[62,64,124],clothD:[22,22,48],pants:[28,28,58],eye:[255,60,70],glow:[150,130,255]});
 const PCOL=["#4af","#4d6","#fd3","#ddd"];
-const playerTex=[];
-{const cols=[[40,110,230],[40,190,90],[235,200,40],[215,215,225]];
- for(let id=0;id<4;id++){const t=new Uint32Array(ST*ST),c0=cols[id];
-  const mp=new Map([[pack(200,60,60),pack(235,190,150)],[pack(120,20,150),pack(c0[0],c0[1],c0[2])],[pack(70,20,90),pack((c0[0]*0.5)|0,(c0[1]*0.5)|0,(c0[2]*0.5)|0)],[pack(255,255,0),pack(20,20,20)]]);
-  for(let i=0;i<ST*ST;i++){const c=enemyTex[i];t[i]=c?(mp.get(c)||c):0;}playerTex.push(t);}}
+const playerTex=[[40,110,230],[40,190,90],[235,200,40],[215,215,225]].map((c,i)=>drawFigure({seed:10+i,skin:[225,185,150],skinD:[90,60,50],helmet:[64,74,88],cloth:c.map(v=>v*0.7),vest:c,clothD:c.map(v=>v*0.4),pants:[40,48,62],eye:[20,24,30],noRips:true}));
 const S={fov:60,sens:1,ui:1,music:0.5,sfx:0.8};
 try{Object.assign(S,JSON.parse(localStorage.getItem('raystrike')||'{}'));}catch(e){}
 let PL=Math.tan(S.fov*Math.PI/360);
 const RW=420,SPEED=5.6,SPRINT=1.8,R=0.22;
 const view=document.getElementById("view"),vctx=view.getContext("2d");
 const buf=document.createElement("canvas"),bctx=buf.getContext("2d");
-let RH=240,img,px32,zbuf=new Float32Array(RW),bg=new Uint32Array(1),focal=(RW/2)/PL;
+let RH=240,img,px32,zbuf=new Float32Array(RW),rdxA=new Float32Array(RW),rdyA=new Float32Array(RW),bg=new Uint32Array(1),focal=(RW/2)/PL;
 function resize(){const dpr=Math.min(window.devicePixelRatio||1,2);view.width=innerWidth*dpr;view.height=innerHeight*dpr;
  RH=Math.max(120,Math.round(RW*innerHeight/innerWidth));buf.width=RW;buf.height=RH;img=bctx.createImageData(RW,RH);px32=new Uint32Array(img.data.buffer);
  bg=new Uint32Array(RH);const h=RH/2;
@@ -126,14 +235,14 @@ function resize(){const dpr=Math.min(window.devicePixelRatio||1,2);view.width=in
   bg[y]=pack(r|0,g|0,b|0);}
  vctx.imageSmoothingEnabled=false;}
 addEventListener("resize",resize);resize();
-const mm=document.getElementById("mini"),mctx=mm.getContext("2d"),MS=4;
+const mm=document.getElementById("mini"),mctx=mm.getContext("2d"),MS=2.5;
 const mmCache=document.createElement("canvas");mmCache.width=MW*MS;mmCache.height=MH*MS;
-function buildMinimap(){const c=mmCache.getContext("2d"),col=["#0b0f1a","#a65a3c","#2aa5d0","#8d8d92"];
- for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){c.fillStyle=col[map[y*MW+x]]||col[1];c.fillRect(x*MS,y*MS,MS,MS);}}
+function buildMinimap(){const c=mmCache.getContext("2d"),col=["#0b0f1a","#8a6a58","#2c8fb8","#7f8e9a","#5d6773","#4a5565"];
+ for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){c.fillStyle=col[map[y*MW+x]]||col[1];c.fillRect(Math.floor(x*MS),Math.floor(y*MS),Math.ceil(MS),Math.ceil(MS));}}
 buildMinimap();
 const P={id:0,name:"P1",x:2.5,y:2.5,a:0,pitch:0,aim:0,hp:100,maxHp:100,mag:12,magCap:12,ammo:12,reload:0,bloom:0,gren:2,score:0,damage:20,kills:0,maxAmmo:60,upH:0,upA:0,upD:0,upC:0,down:false,pend:0,reviveT:0,rv:0};
 const players=[P];
-const SPAWN=[[2.5,2.5],[4.5,2.5],[2.5,4.5],[3.5,3.5]];
+const SPAWN=[[3.5,3.5],[5.5,3.5],[3.5,5.5],[5.5,5.5]];
 const TEAM={revives:0,bossKills:0};
 const net={role:"solo",peer:null,id:0,conns:{},hostConn:null,accT:0,inT:0};
 const MAXAMMO=60,MAXG=4,lootTex={a:new Uint32Array(1024),h:new Uint32Array(1024),g:new Uint32Array(1024),hg:new Uint32Array(1024),x:new Uint32Array(1024),uh:new Uint32Array(1024),ua:new Uint32Array(1024),ud:new Uint32Array(1024),uc:new Uint32Array(1024)};
@@ -141,7 +250,7 @@ for(let y=0;y<32;y++)for(let x=0;x<32;x++){const e=x<3||x>28||y<3||y>28;
  if(x>=2&&x<30&&y>=2&&y<30){lootTex.a[y*32+x]=e?pack(90,70,0):((x>>3)&1&&y>12&&y<20?pack(60,40,0):pack(255,200,30));
  const cr=(Math.abs(x-16)<4&&y>7&&y<25)||(Math.abs(y-16)<4&&x>7&&x<25);lootTex.h[y*32+x]=e?pack(230,230,230):cr?pack(230,30,50):pack(245,245,245);}}
 let nades=[],hpS=100,hpG=100,lastRT=0,aiming=false,enemies=[],sorted=[],running=false,over=false,last=0,spawnT=0,ammoT=0,lootT=8,upgradeT=16,loot=[],upgrades=[],hitT=-1e4,shotT=-1e4,raf=0,enemySeq=0;
-const keys={};
+const keys={};let started=false;let camps=[];
 // ===== NETWORK HELPERS =====
 const peerCount=()=>{let n=0;for(const k in net.conns)if(net.conns[k]&&net.conns[k].open)n++;return n;};
 const numPlayers=()=>{let n=0;for(const p of players)if(p)n++;return n;};
@@ -157,35 +266,49 @@ const isInv=p=>p===P?dashT>0:!!p.inv;
 const BASE_HP=100,HP_STEP=50,BOSS_HP_MUL=2,BOSS_DMG=1.5,NORMAL_START=5,THROWER_START=2,MAX_ALIVE=14,BREAK_TIME=4,UNLOCK_BURST=10,UNLOCK_AUTO=30;
 const SHIELD_LIFE=3,SHIELD_CD=5,SHIELD_DPS=40,BOSS_GREN_CD=6,THROWER_CD=4.5;
 const COOP_SCALE=0.5,REVIVE_EVERY=5,REVIVE_TIME=2.0,REVIVE_RANGE=1.3;
-const WAVE={n:0,state:"break",t:2,queue:0,tQueue:0,bossQ:false,hp:BASE_HP,bossesDone:0,boss:false,spawnT:0,left:0};
+const WAVE={n:0,total:0,hp:BASE_HP,bossesDone:0,left:0,respawnT:0,round:0,actCD:0};const ACTIVATE_R2=26*26;
 let bannerUntil=0;
 function banner(txt){$("banner").textContent=txt;bannerUntil=performance.now()+2600;}
 function hostBanner(txt){banner(txt);bcast({t:"ev",k:"ban",txt:txt});}
 const modeOpen=m=>m===0||(m===1&&P.kills>=UNLOCK_BURST)||(m===2&&P.kills>=UNLOCK_AUTO);
 function unlockCheck(prev,now){if(prev<UNLOCK_BURST&&now>=UNLOCK_BURST)banner("BURST FIRE UNLOCKED  (V / MODE)");
  else if(prev<UNLOCK_AUTO&&now>=UNLOCK_AUTO)banner("FULL AUTO UNLOCKED  (V / MODE)");}
-const waveLeft=()=>enemies.length+WAVE.queue+WAVE.tQueue+(WAVE.bossQ?1:0);
-function startWave(){WAVE.n++;WAVE.boss=WAVE.n%2===0;WAVE.hp=BASE_HP+HP_STEP*WAVE.bossesDone;
+
+function buildCamps(){camps=[];
+ for(let i=0;i<CAMP_SPOTS.length;i++){const s=CAMP_SPOTS[i];camps.push({id:i,x:s[0]+0.5,y:s[1]+0.5,state:0,alive:0,boss:false,alertPrev:false,alertNow:false});}
+ WAVE.total=camps.length;}
+function spawnCampEnemy(c,kind){const boss=kind==="boss",th=kind==="thrower";
+ for(let i=0;i<80;i++){const a=Math.random()*6.283,r=boss?0:0.9+Math.random()*3,x=c.x+Math.cos(a)*r,y=c.y+Math.sin(a)*r;
+  if(solid(x,y)||!enemyCanMove(null,x,y)||!clearLine(c.x,c.y,x,y))continue;
+  let ok=true;for(const o of enemies)if(o.camp===c.id&&(o.x-x)**2+(o.y-y)**2<0.5){ok=false;break;}if(!ok)continue;
+  const hp=WAVE.hp*(boss?BOSS_HP_MUL:1);
+  enemies.push({id:++enemySeq,camp:c.id,home:{x:x,y:y},aggro:false,x,y,hp,maxHp:hp,boss,thrower:th,scale:boss?1.7:1,speedMul:1,dmgMul:boss?BOSS_DMG:1,hold:th?4.5:0.3,shCD:0,shLife:0,shield:null,lastHit:0,flash:0,path:null,pathAt:0,pathTimer:0,stuck:0});
+  return true;}return false;}
+function activateCamp(c){c.state=1;c.boss=Math.random()<1/3;
+ WAVE.hp=BASE_HP+HP_STEP*WAVE.bossesDone;
  const np=Math.max(1,numAlive()),mul=1+COOP_SCALE*(np-1);
- WAVE.queue=Math.round((NORMAL_START+WAVE.n-1)*mul);WAVE.tQueue=Math.round((THROWER_START+WAVE.n-1)*mul);WAVE.bossQ=WAVE.boss;WAVE.state="spawn";WAVE.spawnT=0;
- hostBanner("WAVE "+WAVE.n+(WAVE.boss?" - BOSS INCOMING":"")+"  ("+WAVE.hp+" HP)");hud();}
-function waveUpdate(dt){
- if(WAVE.state==="break"){WAVE.t-=dt;if(WAVE.t<=0)startWave();}
- else if(WAVE.state==="spawn"){WAVE.spawnT-=dt;
-  const cap=MAX_ALIVE+4*(numPlayers()-1);
-  if(WAVE.spawnT<=0&&enemies.length<cap){
-   let k=null;
-   if(WAVE.bossQ)k="boss";
-   else if(WAVE.tQueue>0&&(WAVE.queue<=0||Math.random()<0.35))k="thrower";
-   else if(WAVE.queue>0)k="normal";
-   if(k&&spawnEnemy(k)){WAVE.spawnT=0.5;
-    if(k==="boss")WAVE.bossQ=false;else if(k==="thrower")WAVE.tQueue--;else WAVE.queue--;
-    hud();}
-   if(!WAVE.bossQ&&WAVE.queue<=0&&WAVE.tQueue<=0)WAVE.state="fight";}}
- else if(enemies.length===0){
-  if(WAVE.boss)WAVE.bossesDone++;
-  hostBanner("WAVE "+WAVE.n+" CLEARED"+(WAVE.boss?" - ENEMIES +"+HP_STEP+" HP":""));
-  WAVE.state="break";WAVE.t=BREAK_TIME;hud();}}
+ const lv=WAVE.n+2*Math.min(WAVE.round,3),nn=Math.round(Math.min(NORMAL_START+lv,10)*mul),nt=Math.round(Math.min(THROWER_START+lv,5)*mul);
+ c.alive=0;
+ if(c.boss&&spawnCampEnemy(c,"boss"))c.alive++;
+ for(let i=0;i<nn;i++)if(spawnCampEnemy(c,"normal"))c.alive++;
+ for(let i=0;i<nt;i++)if(spawnCampEnemy(c,"thrower"))c.alive++;
+ if(c.alive===0)c.state=2;
+ hud();}
+function campCleared(c){c.state=2;WAVE.n++;if(c.boss)WAVE.bossesDone++;
+ hostBanner("CAMP CLEARED  "+WAVE.n+"/"+camps.length+(c.boss?"  -  ENEMIES +"+HP_STEP+" HP":""));
+ dropLoot(c.x,c.y,"h");dropUpgrade(c.x+1,c.y);}
+function campUpdate(dt){
+ WAVE.actCD=Math.max(0,WAVE.actCD-dt);
+ if(WAVE.actCD<=0)act:for(const c of camps){if(c.state!==0)continue;
+  for(const p of players){if(p&&!p.down&&(p.x-c.x)**2+(p.y-c.y)**2<ACTIVATE_R2){activateCamp(c);WAVE.actCD=1.5;break act;}}}
+ if(WAVE.respawnT<=0&&camps.length&&camps.every(c=>c.state===2)){WAVE.respawnT=8;hostBanner("CITY CLEARED - NEW HORDES ARE MOVING IN...");}
+ if(WAVE.respawnT>0){WAVE.respawnT-=dt;if(WAVE.respawnT<=0){WAVE.respawnT=0;WAVE.n=0;WAVE.round++;for(const c of camps){c.state=0;c.alive=0;}}}}
+function idleEnemy(e,dt,now){
+ e.wanderT=(e.wanderT||0)-dt;
+ if(!e.wt||e.wanderT<=0){e.wanderT=2+Math.random()*3;const a=Math.random()*6.283,r=Math.random()*2.2,wx=e.home.x+Math.cos(a)*r,wy=e.home.y+Math.sin(a)*r;
+  e.wt=(!solid(wx,wy)&&clearLine(e.x,e.y,wx,wy))?{x:wx,y:wy}:{x:e.x,y:e.y};}
+ updateEnemyAI(e,dt,now,e.wt,0.3,0.15);}
+
 function giveKillReward(pl,boss){if(pl===P)P.ammo=Math.min(P.maxAmmo,P.ammo+(boss?20:6));else sendTo(pl.id,{t:"ev",k:"rew",b:boss?1:0});}
 function killEnemy(e,pid){const i=enemies.indexOf(e);if(i<0)return;enemies.splice(i,1);
  const pl=players[pid]||P,prev=pl.kills;pl.kills++;pl.score+=e.boss?500:e.thrower?150:100;
@@ -193,6 +316,7 @@ function killEnemy(e,pid){const i=enemies.indexOf(e);if(i<0)return;enemies.splic
  if(Math.random()<0.35)dropLoot(e.x,e.y,(r=>r<0.55?"a":r<0.8?"g":"h")(Math.random()));
  if(e.boss)dropUpgrade(e.x,e.y);else if(Math.random()<0.2)dropUpgrade(e.x,e.y);
  if(e.boss){TEAM.bossKills++;if(TEAM.bossKills%REVIVE_EVERY===0){TEAM.revives++;hostBanner("BOSS "+TEAM.bossKills+" DOWN - TEAM REVIVE EARNED");}}
+ const c=camps[e.camp];if(c){c.alive--;if(c.alive<=0&&c.state===1)campCleared(c);}
  hud();}
 // ===== PLAYER DAMAGE / REVIVE =====
 function hurtPlayer(pl,d,now){if(pl.down||d<=0)return;pl.hp-=d;if(pl===P){hitT=now;hurtSfx(now);}
@@ -207,14 +331,14 @@ function reviveUpdate(dt){
   d.reviveT=near?(d.reviveT||0)+dt/REVIVE_TIME:Math.max(0,(d.reviveT||0)-dt*0.5);
   if(d.reviveT>=1){d.reviveT=0;d.down=false;d.hp=Math.ceil(d.maxHp*0.5);TEAM.revives--;hostBanner(d.name+" REVIVED");hud();}}}
 function hostEndGame(){let ts=0,tk=0;for(const p of players)if(p){ts+=p.score;tk+=p.kills;}
- const txt=(numPlayers()>1?"Team score ":"Score ")+ts+"  ·  Wave "+WAVE.n+"  ·  Kills "+tk+"  ·  Bosses "+TEAM.bossKills;
+ const txt=(numPlayers()>1?"Team score ":"Score ")+ts+"  ·  Camps "+WAVE.n+"  ·  Kills "+tk+"  ·  Bosses "+TEAM.bossKills;
  bcast({t:"over",txt:txt});endGame(txt);}
 // ===== BOSS SHIELD =====
 function placeShield(e){const s=e.shield,cx=e.x+e.shU.x*1.1,cy=e.y+e.shU.y*1.1,hw=1.2;
  s.ax=cx-e.shU.y*hw;s.ay=cy+e.shU.x*hw;s.bx=cx+e.shU.y*hw;s.by=cy-e.shU.x*hw;}
 function deployShield(e){const t=players[e.lastHit]||P,dx=t.x-e.x,dy=t.y-e.y,l=Math.hypot(dx,dy)||1;
  e.shU={x:dx/l,y:dy/l};e.shield={ax:0,ay:0,bx:0,by:0};placeShield(e);e.shLife=SHIELD_LIFE;e.shCD=SHIELD_CD;sfx("ads");}
-function damageEnemy(e,dmg,pid){e.lastHit=pid||0;e.hp-=dmg;e.flash=performance.now();if(e.boss&&e.hp>0&&e.shCD<=0)deployShield(e);}
+function damageEnemy(e,dmg,pid){e.lastHit=pid||0;if(!e.aggro){e.aggro=true;e.path=null;}e.hp-=dmg;e.flash=performance.now();if(e.boss&&e.hp>0&&e.shCD<=0)deployShield(e);}
 function segT(ox,oy,dx,dy,s){const ex=s.bx-s.ax,ey=s.by-s.ay,den=dx*ey-dy*ex;if(Math.abs(den)<1e-9)return Infinity;
  const qx=s.ax-ox,qy=s.ay-oy,t=(qx*ey-qy*ex)/den,u=(qx*dy-qy*dx)/den;return(t>0&&u>=0&&u<=1)?t:Infinity;}
 function shieldBlocks(e,x,y){const s=e.shield;if(!s)return false;const dx=e.x-x,dy=e.y-y,l=Math.hypot(dx,dy)||1e-6;return segT(x,y,dx/l,dy/l,s)<l;}
@@ -236,21 +360,18 @@ function enemyAbilities(e,dt,d2,tg){
   const dx=p.x-e.x,dy=p.y-e.y;if(dx*dx+dy*dy<(e.boss?0.9:0.45))p.pend+=18*dt*(e.dmgMul||1);}}
 const $=id=>document.getElementById(id);
 const solid=(x,y)=>x<0||y<0||x>=MW||y>=MH||map[(y|0)*MW+(x|0)]!==0;
-function spawnEnemy(kind){const boss=kind==="boss",th=kind==="thrower";
- for(let i=0;i<160;i++){const x=1+((Math.random()*(MW-2))|0)+0.5,y=1+((Math.random()*(MH-2))|0)+0.5;
- if(solid(x,y))continue;let ok=true;for(const p of players){if(p&&!p.down&&(x-p.x)**2+(y-p.y)**2<64){ok=false;break;}}if(!ok)continue;
- const hp=WAVE.hp*(boss?BOSS_HP_MUL:1);
- enemies.push({id:++enemySeq,x,y,hp,maxHp:hp,boss,thrower:th,scale:boss?1.7:1,speedMul:1,dmgMul:boss?BOSS_DMG:1,hold:th?4.5:0.3,shCD:0,shLife:0,shield:null,lastHit:0,flash:0,path:[],pathAt:0,pathTimer:Math.random()*0.25,targetCell:-1,stuck:0,lastX:x,lastY:y});
- sfx("spawn");return true;}return false;}
+
 function reset(){const sp=SPAWN[net.id||0];P.id=net.id||0;P.name="P"+(P.id+1);P.x=sp[0];P.y=sp[1];P.a=0.6;P.hp=P.maxHp=100;P.mag=P.magCap=12;P.ammo=12;P.damage=20;P.maxAmmo=60;P.kills=0;P.upH=P.upA=P.upD=P.upC=0;P.down=false;P.pend=0;P.reviveT=0;P.rv=0;P.reload=0;P.bloom=0;P.gren=2;nades=[];hpS=hpG=100;dashT=dashCD=0;dmgNums=[];burstLeft=0;trigger=false;fireCD=0;fmode=0;P.score=0;enemies=[];loot=[];upgrades=[];lootT=8;upgradeT=16;P.pitch=0;P.aim=0;aiming=false;$("aim").classList.remove("on");over=false;spawnT=0;
  TEAM.revives=0;TEAM.bossKills=0;
  if(net.role!=="client"){for(const p of players){if(p&&p!==P){p.hp=p.maxHp=100;p.down=false;p.kills=0;p.score=0;p.reviveT=0;p.pend=0;const s=SPAWN[p.id];p.x=p.tx=s[0];p.y=p.ty=s[1];}}}
- Object.assign(WAVE,{n:0,state:"break",t:2,queue:0,tQueue:0,bossQ:false,hp:BASE_HP,bossesDone:0,boss:false,spawnT:0,left:0});buildMinimap();hud();}
+ Object.assign(WAVE,{n:0,hp:BASE_HP,bossesDone:0,left:0,respawnT:0,round:0,actCD:0});
+ if(net.role!=="client")buildCamps();else{camps=[];WAVE.total=0;}
+ buildMinimap();hud();}
 function hud(){$("sc").textContent="Score "+P.score;$("hptxt").textContent=(P.down?"DOWN ":"HP ")+Math.max(0,Math.ceil(P.hp))+" / "+P.maxHp;$("gr").textContent="Nades "+P.gren;$("fm").textContent=FM[fmode];
  $("am").textContent=P.reload>0?"RELOADING...":"Ammo "+P.mag+" · "+P.ammo+"/"+P.maxAmmo+" (mag "+P.magCap+")";
  $("ups").textContent="UPG H"+P.upH+" A"+P.upA+" D"+P.upD+" C"+P.upC+" · DMG "+P.damage;
- if(net.role!=="client")WAVE.left=waveLeft();
- $("wv").textContent="Wave "+WAVE.n+(WAVE.state==="break"?" (next soon)":" · Left "+WAVE.left);
+ if(net.role!=="client"){WAVE.left=enemies.length;WAVE.total=camps.length;}
+ $("wv").textContent="Camps "+WAVE.n+"/"+WAVE.total+" · Hostiles "+WAVE.left;
  $("rvv").textContent=net.role==="solo"?"":"Revives "+TEAM.revives+" (boss "+(TEAM.bossKills%REVIVE_EVERY)+"/"+REVIVE_EVERY+")";
  for(const [id,need,name] of [["ubB",UNLOCK_BURST,"BURST"],["ubA",UNLOCK_AUTO,"AUTO"]]){const b=$(id),done=P.kills>=need;
   b.classList.toggle("done",done);b.children[0].style.width=Math.min(100,P.kills/need*100)+"%";
@@ -259,7 +380,7 @@ function getWallDistance(dx,dy,ox,oy){if(ox===undefined){ox=P.x;oy=P.y;}
  let mx=ox|0,my=oy|0;const ddx=Math.abs(1/(dx||1e-9)),ddy=Math.abs(1/(dy||1e-9));
  let sx,sy,sdx,sdy;if(dx<0){sx=-1;sdx=(ox-mx)*ddx}else{sx=1;sdx=(mx+1-ox)*ddx}
  if(dy<0){sy=-1;sdy=(oy-my)*ddy}else{sy=1;sdy=(my+1-oy)*ddy}
- let side=0;for(let i=0;i<64;i++){if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}
+ let side=0;for(let i=0;i<180;i++){if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}
   if(mx<0||my<0||mx>=MW||my>=MH||map[my*MW+mx])break;}
  return side===0?sdx-ddx:sdy-ddy;}
 // Host-side hit scan for any player (pid 0 = host).
@@ -443,9 +564,10 @@ function drawWeaponView(now){const H=view.height,Wd=view.width,K=H/640*1.1,len=W
  vctx.drawImage(wc,0,0,120,190,-OX*K,-OY*K,240*K,380*K);vctx.restore();}
 function dropLoot(x,y,t){if(loot.length>=5||solid(x,y))return;loot.push({x,y,t});sfx("drop");}
 function dropUpgrade(x,y,t){if(upgrades.length>=4||solid(x,y))return;const kind=t||(["uh","ua","ud","uc"][(Math.random()*4)|0]);upgrades.push({x,y,t:kind,flash:0});sfx("drop");}
-function spawnLoot(){const r0=Math.random(),t=(P.ammo<12||r0<0.45)?"a":r0<0.75?"g":"h";
- for(let i=0;i<100;i++){const x=1+Math.random()*(MW-2),y=1+Math.random()*(MH-2);if(solid(x,y))continue;dropLoot(x,y,t);return;}}
-function spawnUpgrade(){for(let i=0;i<120;i++){const x=1+Math.random()*(MW-2),y=1+Math.random()*(MH-2);if(solid(x,y)||(x-P.x)**2+(y-P.y)**2<16)continue;dropUpgrade(x,y);return;}}
+function spawnLoot(){const r0=Math.random(),t=(P.ammo<12||r0<0.45)?"a":r0<0.75?"g":"h",al=players.filter(p=>p&&!p.down);if(!al.length)return;
+ for(let i=0;i<100;i++){const b=al[(Math.random()*al.length)|0],x=b.x+(Math.random()*2-1)*16,y=b.y+(Math.random()*2-1)*16;if(solid(x,y))continue;dropLoot(x,y,t);return;}}
+function spawnUpgrade(){const al=players.filter(p=>p&&!p.down);if(!al.length)return;
+ for(let i=0;i<120;i++){const b=al[(Math.random()*al.length)|0],x=b.x+(Math.random()*2-1)*18,y=b.y+(Math.random()*2-1)*18;if(solid(x,y)||(x-b.x)**2+(y-b.y)**2<16)continue;dropUpgrade(x,y);return;}}
 // Local (per-player) effects. HP / max HP are owned by the host.
 function applyUpgrade(u){if(u.t==="uh"){P.upH++;sfx("health");}
  else if(u.t==="ua"){P.upA++;P.magCap+=3;P.mag+=3;sfx("ammo");}
@@ -473,9 +595,9 @@ function clearLine(x0,y0,x1,y1,pad){
  }
  return true;
 }
-function updateEnemyAI(e,dt,now,tg){
- const ENEMY_SPEED=1.9*(e.speedMul||1);
- const HOLD=e.hold||0.3;
+function updateEnemyAI(e,dt,now,tg,spd,holdOv){
+ const ENEMY_SPEED=1.9*(e.speedMul||1)*(spd===undefined?1:spd);
+ const HOLD=holdOv!==undefined?holdOv:(e.hold||0.3);
  if(!e.aiInit){e.aiInit=true;e.path=null;e.pathAt=0;e.pathTimer=0;e.stuck=0;e.reroute=0;}
  if(e.reroute>0)e.reroute-=dt;
  const ox=e.x,oy=e.y;
@@ -516,13 +638,18 @@ function updateEnemyAI(e,dt,now,tg){
 const joy={x:0,y:0,id:null},look={id:null,x:0,y:0};
 // ===== HOST SIMULATION =====
 function hostUpdate(dt,now){
- waveUpdate(dt);
- lootT-=dt;if(lootT<=0){lootT=12+Math.random()*10;if(loot.length<3)spawnLoot();}
+ campUpdate(dt);
+ lootT-=dt;if(lootT<=0){lootT=12+Math.random()*10;if(loot.length<4)spawnLoot();}
  upgradeT-=dt;if(upgradeT<=0){upgradeT=22+Math.random()*12;if(upgrades.length<2)spawnUpgrade();}
  for(const p of players){if(p&&p!==P){const k=Math.min(1,dt*15);p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k;}}
  for(let i=loot.length-1;i>=0;i--){const l=loot[i],pl=pickerFor(l,0.36);if(pl){giveLoot(pl,l.t);loot.splice(i,1);hud();}}
  for(let i=upgrades.length-1;i>=0;i--){const u=upgrades[i],pl=pickerFor(u,0.4);if(pl){giveUpgrade(pl,u);upgrades.splice(i,1);hud();}}
- for(const e of enemies){const tg=nearestAlive(e.x,e.y);if(!tg)break;const d2=updateEnemyAI(e,dt,now,tg);enemyAbilities(e,dt,d2,tg);}
+ for(const c of camps){c.alertPrev=c.alertNow;c.alertNow=false;}
+ for(const e of enemies){const tg=nearestAlive(e.x,e.y);if(!tg)break;const c=camps[e.camp],dx=tg.x-e.x,dy=tg.y-e.y,dd=dx*dx+dy*dy;
+  if(!e.aggro){if(dd<36||(dd<225&&los(e.x,e.y,tg.x,tg.y))||(c&&c.alertPrev&&dd<900)){e.aggro=true;e.path=null;}}
+  else if(dd>2500){e.aggro=false;e.path=null;}
+  if(e.aggro){if(c)c.alertNow=true;const d2=updateEnemyAI(e,dt,now,tg);enemyAbilities(e,dt,d2,tg);}
+  else idleEnemy(e,dt,now);}
  for(const p of players){if(!p)continue;if(p.pend>0){if(!p.down&&!isInv(p))hurtPlayer(p,p.pend,now);p.pend=0;}}
  reviveUpdate(dt);
  if(running&&numAlive()===0){hostEndGame();return;}
@@ -532,7 +659,7 @@ function buildSnap(now){
  const en=enemies.map(e=>({i:e.id,x:r2(e.x),y:r2(e.y),hp:Math.ceil(e.hp),mh:e.maxHp,ty:e.boss?2:e.thrower?1:0,f:now-e.flash<120?1:0,sh:e.shield?[r2(e.shield.ax),r2(e.shield.ay),r2(e.shield.bx),r2(e.shield.by),r2(Math.max(0,e.shLife))]:0}));
  const nd=nades.map(g=>g.blast!==undefined?{x:r2(g.x),y:r2(g.y),z:r2(g.z),b:Math.round(now-g.blast)}:{x:r2(g.x),y:r2(g.y),z:r2(g.z),f:r2(g.fuse),t:g.t,h:g.hostile?1:0});
  return{t:"snap",p:pl,e:en,n:nd,l:loot.map(o=>({x:r2(o.x),y:r2(o.y),t:o.t})),u:upgrades.map(o=>({x:r2(o.x),y:r2(o.y),t:o.t})),
-  w:{n:WAVE.n,s:WAVE.state,b:WAVE.boss?1:0,q:waveLeft()},tm:{r:TEAM.revives,bk:TEAM.bossKills}};}
+  w:{n:WAVE.n,t:camps.length,q:enemies.length},c:camps.map(c=>[r2(c.x),r2(c.y),c.state]),tm:{r:TEAM.revives,bk:TEAM.bossKills}};}
 // ===== CLIENT =====
 function applySnap(m){
  const seen={};
@@ -553,7 +680,7 @@ function applySnap(m){
  const nowp=performance.now();
  nades=m.n.map(g=>g.b!==undefined?{x:g.x,y:g.y,z:g.z,blast:nowp-g.b,t:"x"}:{x:g.x,y:g.y,z:g.z,fuse:g.f,t:g.t,hostile:!!g.h});
  loot=m.l;upgrades=m.u;
- WAVE.n=m.w.n;WAVE.state=m.w.s;WAVE.boss=!!m.w.b;WAVE.left=m.w.q;
+ WAVE.n=m.w.n;WAVE.total=m.w.t;WAVE.left=m.w.q;camps=m.c.map(a=>({x:a[0],y:a[1],state:a[2]}));
  TEAM.revives=m.tm.r;TEAM.bossKills=m.tm.bk;
  hud();}
 function clientUpdate(dt){
@@ -633,28 +760,34 @@ function update(dt,now){
  if(cl)clientUpdate(dt);else hostUpdate(dt,now);}
 function startReload(){if(P.down||P.reload>0||P.mag>=P.magCap||P.ammo<=0)return;P.reload=1.5;sfx("reload");hud();}
 function endGame(txt){over=true;running=false;sfx("gameover");if(document.pointerLockElement)document.exitPointerLock();
- $("final").textContent=txt||("Score: "+P.score+"  ·  Wave "+WAVE.n+"  ·  Kills "+P.kills);
+ $("final").textContent=txt||("Score: "+P.score+"  ·  Camps "+WAVE.n+"  ·  Kills "+P.kills);
  $("again").style.display=net.role==="client"?"none":"";
  $("down").style.display="none";$("gameOver").classList.remove("hidden");}
 function render(now){
  const curPL=PL/(1+0.6*P.aim)*(1+0.3*Math.max(0,dashT)/0.2);focal=(RW/2)/curPL;const dirX=Math.cos(P.a),dirY=Math.sin(P.a),plX=-dirY*curPL,plY=dirX*curPL,W=RW,H=RH,half=H>>1;
  const shift=Math.round(P.pitch*H),hz=half+shift;
- for(let y=0;y<H;y++){px32.fill(bg[clamp(y-shift,0,H-1)],y*W,y*W+W);}
+ for(let x=0;x<W;x++){const cx=2*x/W-1;rdxA[x]=dirX+plX*cx;rdyA[x]=dirY+plY*cx;
+  const su=((((P.a+Math.atan(cx*curPL))/6.283185307)%1+1)%1*SKYW)|0,ye=Math.min(hz,H-1);
+  for(let y=0;y<=ye;y++){let sv=y-hz+SKYBASE;if(sv<0)sv=0;px32[y*W+x]=skyTex[sv*SKYW+su];}}
+ for(let y=Math.max(hz+1,0);y<H;y++){const pd=focal/(2*(y-hz)),kv=Math.exp(-pd*FOGK)*0.9,fr=FOGR*(1-kv),fg=FOGG*(1-kv),fb=FOGB*(1-kv),row=y*W;
+  for(let x=0;x<W;x++){const fx=P.x+rdxA[x]*pd,fy=P.y+rdyA[x]*pd,ix=fx|0,iy=fy|0;
+   const ft=(ix>=0&&iy>=0&&ix<MW&&iy<MH)?ftype[iy*MW+ix]:0,c=floorTex[ft][(((fy*32)&63)<<6)+((fx*32)&63)];
+   px32[row+x]=(255<<24)|((((c>>16&255)*kv+fb)|0)<<16)|((((c>>8&255)*kv+fg)|0)<<8)|(((c&255)*kv+fr)|0);}}
  for(let x=0;x<W;x++){const cx=2*x/W-1,rdx=dirX+plX*cx,rdy=dirY+plY*cx;
   let mx=P.x|0,my=P.y|0;const ddx=Math.abs(1/(rdx||1e-9)),ddy=Math.abs(1/(rdy||1e-9));let sx,sy,sdx,sdy;
   if(rdx<0){sx=-1;sdx=(P.x-mx)*ddx}else{sx=1;sdx=(mx+1-P.x)*ddx}
   if(rdy<0){sy=-1;sdy=(P.y-my)*ddy}else{sy=1;sdy=(my+1-P.y)*ddy}
   let side=0,tile=1;
-  for(let i=0;i<64;i++){if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}
+  for(let i=0;i<180;i++){if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}
    if(mx<0||my<0||mx>=MW||my>=MH){tile=1;break}tile=map[my*MW+mx];if(tile)break;}
   const pd=Math.max(0.05,side===0?sdx-ddx:sdy-ddy);zbuf[x]=pd;
   let wxx=side===0?P.y+pd*rdy:P.x+pd*rdx;wxx-=Math.floor(wxx);
   let tx=(wxx*T)|0;if((side===0&&rdx>0)||(side===1&&rdy<0))tx=T-1-tx;
   const lh=focal/pd;let y0=Math.floor(hz-lh/2),y1=Math.floor(hz+lh/2);
-  const tex=texs[tile]||texBrick,step=T/lh;let tp=0;if(y0<0){tp=-y0*step;y0=0;}if(y1>=H)y1=H-1;
-  const sh=(1/(1+pd*0.22))*(side?0.7:1);
+  const tex=texs[tile]||texRuin,step=T/lh;let tp=0;if(y0<0){tp=-y0*step;y0=0;}if(y1>=H)y1=H-1;
+  const kv=Math.exp(-pd*FOGK),sh=kv*0.92*(side?0.8:1),fr=FOGR*(1-kv),fg=FOGG*(1-kv),fb=FOGB*(1-kv);
   for(let y=y0;y<=y1;y++){const c=tex[((tp&63)<<6)+tx];tp+=step;
-   px32[y*W+x]=(255<<24)|(((c>>16&255)*sh|0)<<16)|(((c>>8&255)*sh|0)<<8)|((c&255)*sh|0);}}
+   px32[y*W+x]=(255<<24)|((((c>>16&255)*sh+fb)|0)<<16)|((((c>>8&255)*sh+fg)|0)<<8)|(((c&255)*sh+fr)|0);}}
  sorted.length=0;for(const e of enemies){e.d2=(e.x-P.x)**2+(e.y-P.y)**2;sorted.push(e);}
  for(const e of loot){e.d2=(e.x-P.x)**2+(e.y-P.y)**2;sorted.push(e);}
  for(const e of upgrades){e.d2=(e.x-P.x)**2+(e.y-P.y)**2;sorted.push(e);}
@@ -665,11 +798,11 @@ function render(now){
  for(const e of sorted){const dx=e.x-P.x,dy=e.y-P.y,tx=inv*(dirY*dx-dirX*dy),ty=inv*(-plY*dx+plX*dy);if(ty<0.15)continue;
   const isPl=e.pl!==undefined;
   const sxc=(W/2)*(1+tx/ty),isG=e.fuse!==undefined,isB=e.blast!==undefined,isL=!!e.t,size=focal/ty*(isB?0.6+3*Math.min(1,(now-e.blast)/400):isG?(e.hostile?0.32:0.22):isL?0.4:0.9*(e.scale||1)*(isPl&&e.down?0.5:1)),x0=Math.floor(sxc-size/2),x1=Math.floor(sxc+size/2);
-  const yb=Math.floor((isG||isB)?hz+focal/ty*(0.5-e.z)+size/2:hz+focal/ty/2-(isL?size*(0.15+0.1*Math.sin(now/300+e.x)):0)),yt=yb-Math.floor(size),sh=Math.min(1,1/(1+Math.sqrt(e.d2)*0.18)),fl=now-e.flash<120;
+  const yb=Math.floor((isG||isB)?hz+focal/ty*(0.5-e.z)+size/2:hz+focal/ty/2-(isL?size*(0.15+0.1*Math.sin(now/300+e.x)):0)),yt=yb-Math.floor(size),kv=Math.exp(-Math.sqrt(e.d2)*FOGK),sh=kv*0.95,fl=now-e.flash<120,fr=FOGR*(1-kv),fg=FOGG*(1-kv),fb=FOGB*(1-kv);
   const tex=isL?lootTex[e.t]:isPl?playerTex[e.pl]:e.boss?bossTex:e.thrower?throwerTex:enemyTex;
   for(let x=Math.max(0,x0);x<=Math.min(W-1,x1);x++){if(ty>=zbuf[x])continue;const u=((x-x0)/size*ST)|0;
    for(let y=Math.max(0,yt);y<=Math.min(H-1,yb);y++){const v=((y-yt)/size*ST)|0;const c=tex[(v&31)*ST+(u&31)];if(!c)continue;
-    px32[y*W+x]=fl?pack(255,255,255):(255<<24)|(((c>>16&255)*sh|0)<<16)|(((c>>8&255)*sh|0)<<8)|((c&255)*sh|0);}}}
+    px32[y*W+x]=fl?pack(255,255,255):(255<<24)|((((c>>16&255)*sh+fb)|0)<<16)|((((c>>8&255)*sh+fg)|0)<<8)|(((c&255)*sh+fr)|0);}}}
  for(const e of enemies){const s=e.shield;if(!s)continue;
   const ex=s.bx-s.ax,ey=s.by-s.ay,fade=Math.min(1,Math.max(0,e.shLife)/0.4);
   for(let x=0;x<W;x++){const cx=2*x/W-1,rdx=dirX+plX*cx,rdy=dirY+plY*cx;
@@ -697,7 +830,9 @@ function render(now){
   vctx.lineWidth=4;vctx.strokeStyle="#000";const lbl=p.name+(p.down?" (DOWN)":"");vctx.strokeText(lbl,px,py);vctx.fillStyle=PCOL[p.id%4];vctx.fillText(lbl,px,py);}
  drawWeaponView(now);
  const hmEl=$("hitm");hmEl.style.opacity=Math.max(0,1-(now-hitMk.t)/220);hmEl.style.setProperty("--c",hitMk.k?"#f33":"#fff");
- mctx.clearRect(0,0,128,128);mctx.drawImage(mmCache,0,0);
+ mctx.clearRect(0,0,160,160);mctx.drawImage(mmCache,0,0);
+ for(const c of camps){const s=c.state;mctx.strokeStyle=s===2?"#4d8":s===1?"#f44":"#e8a";mctx.lineWidth=1.5;mctx.strokeRect(c.x*MS-4,c.y*MS-4,8,8);if(s===1){mctx.fillStyle="#f44";mctx.fillRect(c.x*MS-2,c.y*MS-2,4,4);}}
+ mctx.lineWidth=1;
  for(const e of enemies){mctx.fillStyle=e.boss?"#c6f":e.thrower?"#f90":"#f33";const s=e.boss?7:4;mctx.fillRect(e.x*MS-s/2,e.y*MS-s/2,s,s);
   if(e.shield){mctx.strokeStyle="#6df";mctx.lineWidth=2;mctx.beginPath();mctx.moveTo(e.shield.ax*MS,e.shield.ay*MS);mctx.lineTo(e.shield.bx*MS,e.shield.by*MS);mctx.stroke();mctx.lineWidth=1;}}
  for(const g of nades){if(g.hostile){mctx.fillStyle="#f22";mctx.fillRect(g.x*MS-2,g.y*MS-2,4,4);}}
@@ -719,13 +854,15 @@ function render(now){
  if(P.down&&!over){const rvp=net.role==="client"?P.rv:P.reviveT;dn.style.display="block";
   dn.textContent="YOU ARE DOWN - "+(TEAM.revives>0?"teammate can revive you ("+Math.round((rvp||0)*100)+"%)":"no revives available (kill every 5th boss)");}
  else dn.style.display="none";
+ let bc=null,bd2=1e9;for(const c of camps){if(c.state===2)continue;const d=(c.x-P.x)**2+(c.y-P.y)**2;if(d<bd2){bd2=d;bc=c;}}
+ if(bc){const da=Math.atan2(bc.y-P.y,bc.x-P.x)-P.a,ai=((Math.round(da/(Math.PI/4))%8)+8)%8;$("cmp").textContent="Camp "+"↑↗→↘↓↙←↖"[ai]+" "+Math.round(Math.sqrt(bd2))+"m";}else $("cmp").textContent="";
  $("banner").style.opacity=clamp((bannerUntil-now)/600,0,1);}
 function loop(now){if(!running)return;let dt=(now-last)/1000;last=now;if(dt>0.1)dt=0.1;update(dt,now);if(running)render(now);raf=requestAnimationFrame(loop);}
 function run(){if(running||over)return;running=true;last=performance.now();raf=requestAnimationFrame(loop);}
 function pause(){if(!running)return;trigger=false;burstLeft=0;aiming=false;
  if(coopLive()){if(!over)$("overlay").classList.remove("hidden");return;}
  running=false;if(actx)actx.suspend();cancelAnimationFrame(raf);if(!over)$("overlay").classList.remove("hidden");}
-function begin(){audioResume();$("overlay").classList.add("hidden");if(net.role!=="client"&&!over&&WAVE.n===0)reset();
+function begin(){audioResume();$("overlay").classList.add("hidden");if(net.role!=="client"&&!over&&!started){reset();started=true;}
  if(net.role==="host")bcast({t:"go"});run();
  if(!isTouch&&view.requestPointerLock)view.requestPointerLock();}
 const isTouch=("ontouchstart" in window)||navigator.maxTouchPoints>0;
