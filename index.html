@@ -833,7 +833,7 @@ function endGame(txt){hideMap();over=true;running=false;sfx("gameover");if(docum
  $("final").textContent=txt||("Score: "+P.score+"  ·  Camps "+WAVE.n+"  ·  Kills "+P.kills);
  $("again").style.display=net.role==="client"?"none":"";
  $("down").style.display="none";$("gameOver").classList.remove("hidden");}
-const hT=new Uint8Array(8),hH=new Float32Array(8),hD=new Float32Array(8),hS=new Uint8Array(8),lowN=new Uint8Array(RW+8),lowD=new Float32Array((RW+8)*8),lowTop=new Int16Array((RW+8)*8);
+const MAXH=32,hT=new Uint8Array(MAXH),hH=new Float32Array(MAXH),hD=new Float32Array(MAXH),hS=new Uint8Array(MAXH),lowN=new Uint8Array(RW+8),lowD=new Float32Array((RW+8)*MAXH),lowTop=new Int16Array((RW+8)*MAXH);
 function drawMini(dirX,dirY){const ox=Math.floor(P.x)-33,oy=Math.floor(P.y)-33;
  for(let y=0;y<MMT;y++)for(let x=0;x<MMT;x++)mmD[y*MMT+x]=tileCol(ox+x,oy+y);
  mmo.putImageData(mmImg,0,0);mctx.clearRect(0,0,160,160);mctx.imageSmoothingEnabled=false;
@@ -897,13 +897,13 @@ function render(now){
   if(rdy<0){sy=-1;sdy=(P.y-my)*ddy}else{sy=1;sdy=(my+1-P.y)*ddy}
   let side=0,nh=0;
   for(let i=0;i<180;i++){if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}
-   const tile=tl(mx,my);if(tile){const hh=gH*0.05;hT[nh]=tile;hH[nh]=hh;hD[nh]=Math.max(0.05,side===0?sdx-ddx:sdy-ddy);hS[nh]=side;nh++;if(hh>=2||nh>=6)break;}}
-  zbuf[x]=nh>0?hD[nh-1]:200;lowN[x]=0;
+   const tile=tl(mx,my);if(tile){const hh=gH*0.05;hT[nh]=tile;hH[nh]=hh;hD[nh]=Math.max(0.05,side===0?sdx-ddx:sdy-ddy);hS[nh]=side;nh++;if(hh>=2||nh>=MAXH)break;}}
+  zbuf[x]=nh>0&&hH[nh-1]>=2?hD[nh-1]:200;lowN[x]=0;
   for(let k=nh-1;k>=0;k--){const pd=hD[k],tile=hT[k],sd=hS[k];
    let wxx=sd===0?P.y+pd*rdy:P.x+pd*rdx;wxx-=Math.floor(wxx);
    let tx=(wxx*T)|0;if((sd===0&&rdx>0)||(sd===1&&rdy<0))tx=T-1-tx;
    const lh=focal/pd,yB=Math.floor(hz+lh/2);let y0=Math.floor(yB-lh*hH[k]),y1=yB;
-   if(hH[k]<2&&lowN[x]<8){const q=x*8+lowN[x]++;lowD[q]=pd;lowTop[q]=y0;}
+   if(hH[k]<2&&lowN[x]<MAXH){const q=x*MAXH+lowN[x]++;lowD[q]=pd;lowTop[q]=y0;}
    const tex=texs[tile]||texRuin,low=hH[k]<2,step=low?63/(lh*hH[k]):T/lh;if(y0<0)y0=0;if(y1>=H)y1=H-1;
    const kv=Math.exp(-pd*FOGK),sh=kv*0.92*(sd?0.8:1),fr=FOGR*(1-kv),fg=FOGG*(1-kv),fb=FOGB*(1-kv);
    for(let y=y0;y<=y1;y++){let vv=((yB-y)*step)|0;if(low&&vv>63)vv=63;const c=tex[(((63-vv)&63)<<6)+tx];
@@ -922,7 +922,7 @@ function render(now){
   const tex=isL?lootTex[e.t]:isPl?playerTex[e.pl]:e.boss?bossTex:e.thrower?throwerTex:enemyTex;
   for(let x=Math.max(0,x0);x<=Math.min(W-1,x1);x++){if(ty>=zbuf[x])continue;const u=((x-x0)/size*ST)|0;
    for(let y=Math.max(0,yt);y<=Math.min(H-1,yb);y++){const v=((y-yt)/size*ST)|0;const c=tex[(v&31)*ST+(u&31)];if(!c)continue;
-    if(lowN[x]){let hid=false;const lb=x*8;for(let q=0;q<lowN[x];q++)if(lowD[lb+q]<ty&&y>=lowTop[lb+q]){hid=true;break;}if(hid)continue;}
+    if(lowN[x]){let hid=false;const lb=x*MAXH;for(let q=0;q<lowN[x];q++)if(lowD[lb+q]<ty&&y>=lowTop[lb+q]){hid=true;break;}if(hid)continue;}
     px32[y*W+x]=fl?pack(255,255,255):(255<<24)|((((c>>16&255)*sh+fb)|0)<<16)|((((c>>8&255)*sh+fg)|0)<<8)|(((c&255)*sh+fr)|0);}}}
  for(const e of enemies){const s=e.shield;if(!s)continue;
   const ex=s.bx-s.ax,ey=s.by-s.ay,fade=Math.min(1,Math.max(0,e.shLife)/0.4);
