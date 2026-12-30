@@ -99,7 +99,7 @@ function cell(i,j){const k=i*200003+j;let c=cells.get(k);if(c)return c;
  const q=hsh(i,j,5),hh=hsh(i,j,6);
  c={xa,xb,ya,yb,ty:0,tile:1,ht:40,camp:false,side:(hsh(i,j,8)*4)|0,i0:0,i1:0,j0:0,j1:0};
  if(r<0.22){c.ty=0;c.camp=Math.max(Math.abs(i),Math.abs(j))>=2&&hsh(i,j,3)<0.85;}
- else{c.tile=q<0.4?1:q<0.65?2:q<0.85?5:9;
+ else{c.tile=q<0.42?1:q<0.68?2:q<0.94?5:9;
   c.ht=Math.round((c.tile===2?4+2.2*hh:c.tile===5?3+1.4*hh:2.4+1.1*hh)*20);
   if(r<0.5&&bw>=6&&bh>=6)c.ty=1;
   else{c.ty=2;const a=Math.floor(hsh(i,j,7)*2),b=Math.floor(hsh(i,j,12)*2),d=Math.floor(hsh(i,j,13)*2),e=Math.floor(hsh(i,j,14)*2);
@@ -120,7 +120,7 @@ function genChunk(cx,cy){const m=new Uint8Array(256),f=new Uint8Array(256),h=new
   if(pz){f[i]=2;continue;}
   let sw=false;for(let dy=-1;dy<=1&&!sw;dy++)for(let dx=-1;dx<=1;dx++)if((dx||dy)&&baseTile(x+dx,y+dy)!==0){sw=true;break;}
   const u=x-ORG,v=y-ORG,nv=vnz(u*0.14,v*0.14,31),nc=vnz(u*0.1+9,v*0.1-4,47);
-  f[i]=sw?(nv>0.6?5:1):(nv>0.62?4:nc>0.56?3:0);}
+  f[i]=sw?(nv>0.8?5:1):(nv>0.82?4:nc>0.56?3:0);}
  const rg=mulberry32((Math.imul(cx,73856093)^Math.imul(cy,19349663))>>>0);
  const place=(lx,ly,w,hh,tile,ht,side)=>{if(lx<1||ly<1||lx+w>15||ly+hh>15)return false;
   if(Math.abs(x0+lx-ORG)<9&&Math.abs(y0+ly-ORG)<9)return false;
@@ -132,7 +132,7 @@ function genChunk(cx,cy){const m=new Uint8Array(256),f=new Uint8Array(256),h=new
  for(let k=0;k<2;k++){const hz=rg()<0.5;place(R(11),R(11),hz?4:1,hz?1:4,8,21,false);}
  for(let k=0;k<3;k++){const hz=rg()<0.5;place(R(13),R(13),hz?2:1,hz?1:2,4,9,false);}
  for(let ly=1;ly<15;ly++)for(let lx=1;lx<15;lx++){const ft=f[ly*16+lx];
-  if(m[ly*16+lx]===0&&((ft===4||ft===5)&&rg()<0.12||ft===0&&rg()<0.004))place(lx,ly,1,1,6,17,true);}
+  if(m[ly*16+lx]===0&&((ft===4||ft===5)&&rg()<0.04||ft===0&&rg()<0.001))place(lx,ly,1,1,6,17,true);}
  return{m,f,h};}
 const chunks=new Map();let lcx=-1,lcy=-1,lm=null,lf=null,lh=null,gH=20;
 function loadChunk(cx,cy){const k=cx*131072+cy;let c=chunks.get(k);if(!c){if(chunks.size>2500){chunks.clear();cells.clear();}c=genChunk(cx,cy);chunks.set(k,c);}lcx=cx;lcy=cy;lm=c.m;lf=c.f;lh=c.h;}
@@ -217,10 +217,9 @@ const texTruck=mkTex((x,y)=>{const n=rnd(x,y)*12;let r=184+n,g=188+n,b=196+n;if(
 const texBush=mkTex((x,y)=>{const a=vn(x*0.2,y*0.2),b=rnd(x,y);let r=24+a*30+b*10,g=64+a*96+b*30,bl=20+a*20;
  if(b>0.93){r=10;g=30;bl=12;}if(b<0.03){r=150;g=70;bl=90;}if(y>56&&((x>>2)&1)){r=70;g=50;bl=32;}return rgb(r,g,bl);});
 const texVine=Uint32Array.from(texRuin);
-for(let y=0;y<64;y++)for(let x=0;x<64;x++){const thr=0.8-(y/64)*0.5,v=vn(x*0.16+3,y*0.07)+rnd(x,y)*0.2,hang=rnd(x>>1,3)>0.72&&y<10+rnd(x>>1,4)*44;
- if(v>thr||hang){const k=rnd(x+9,y);texVine[y*64+x]=rgb(30+k*28,78+k*80,26+k*18);}}
+for(let y=0;y<64;y++)for(let x=0;x<64;x++){const thr=0.93-(y/64)*0.3,v=vn(x*0.16+3,y*0.07)+rnd(x,y)*0.2,hang=rnd(x>>1,3)>0.9&&y<8+rnd(x>>1,4)*30;
+ if(v>thr||hang){const k=rnd(x+9,y);texVine[y*64+x]=rgb(34+k*26,72+k*60,30+k*16);}}
 const texs=[null,texRuin,texGlass,texCar,texRubble,texWall,texBush,texCar2,texTruck,texVine,texTaxi];
-
 // ---- broken street floors ----
 const floorAsphalt=mkTex((x,y)=>{const n=rnd(x,y)*14,p=vn(x*0.08,y*0.08)*18;return rgb(46+n+p,52+n+p,64+n+p);});
 {const t=floorAsphalt,rg=mulberry32(77);
@@ -231,19 +230,19 @@ const floorAsphalt=mkTex((x,y)=>{const n=rnd(x,y)*14,p=vn(x*0.08,y*0.08)*18;retu
  for(let y=26;y<30;y++)for(let x=8;x<26;x++)if(rnd(x,y)>0.5)t[y*64+x]=rgb(118,130,150);}
 const floorSide=mkTex((x,y)=>{const n=rnd(x,y)*12,p=vn(x*0.1,y*0.1)*14;let r=92+n+p,g=100+n+p,b=112+n+p;
  if((x&31)===0||(y&31)===0){r*=0.55;g*=0.55;b*=0.6;}
- if(rnd(x>>1,y>>1)>0.93&&((x&31)<3||(y&31)<3)){r=44;g=84;b=76;}return rgb(r,g,b);});
+ if(rnd(x>>1,y>>1)>0.985&&((x&31)<3||(y&31)<3)){r=44;g=84;b=76;}return rgb(r,g,b);});
 addCracks(floorSide,7,9,rgb(34,40,50),45);
 const floorPlaza=mkTex((x,y)=>{const t=((x>>4)+(y>>4))&1,n=rnd(x,y)*12;let r=(t?74:62)+n,g=(t?84:72)+n,b=(t?102:88)+n;
- if((x&15)===0||(y&15)===0){r*=0.5;g*=0.5;b*=0.55;}if(vn(x*0.15,y*0.15)>0.72){r=44;g=78;b=72;}return rgb(r,g,b);});
+ if((x&15)===0||(y&15)===0){r*=0.5;g*=0.5;b*=0.55;}if(vn(x*0.15,y*0.15)>0.9){r=44;g=78;b=72;}return rgb(r,g,b);});
 addCracks(floorPlaza,6,13,rgb(24,30,40),40);
 const floorCracked=mkTex((x,y)=>{const n=rnd(x,y)*14,p=vn(x*0.08,y*0.08)*18;return rgb(42+n+p,48+n+p,58+n+p);});
 addCracks(floorCracked,26,21,rgb(12,14,20),60);
 {let x=4,y=60;for(let s=0;s<90;s++){for(let w=-1;w<=1;w++)floorCracked[(((Math.floor(y)+w)&63)<<6)+(Math.floor(x)&63)]=rgb(8,10,14);x+=0.7;y-=0.7+Math.sin(s*0.5)*0.5;}}
 const floorGrown=mkTex((x,y)=>{const n=rnd(x,y)*14,p=vn(x*0.08,y*0.08)*18;let r=46+n+p,g=52+n+p,b=62+n+p;const gv=vn(x*0.13+5,y*0.13)+rnd(x,y)*0.25;
- if(gv>0.62){const k=Math.min(1,(gv-0.62)*2.6+0.3);r=lerp(r,36+rnd(y,x)*20,k);g=lerp(g,92+rnd(x*3,y)*60,k);b=lerp(b,30,k);}return rgb(r,g,b);});
+ if(gv>0.8){const k=Math.min(1,(gv-0.8)*2.6+0.2);r=lerp(r,40+rnd(y,x)*18,k);g=lerp(g,80+rnd(x*3,y)*44,k);b=lerp(b,34,k);}return rgb(r,g,b);});
 addCracks(floorGrown,8,31,rgb(20,26,24),40);
 const floorSideGrown=mkTex((x,y)=>{const n=rnd(x,y)*12,p=vn(x*0.1,y*0.1)*14;let r=92+n+p,g=100+n+p,b=112+n+p;if((x&31)===0||(y&31)===0){r*=0.55;g*=0.55;b*=0.6;}
- const gv=vn(x*0.12+1,y*0.12+7)+rnd(x,y)*0.3;if(gv>0.58||((x&31)<2||(y&31)<2)&&gv>0.4){const k=Math.min(1,(gv-0.5)*2.5);r=lerp(r,40,k);g=lerp(g,100+rnd(x,y)*50,k);b=lerp(b,34,k);}return rgb(r,g,b);});
+ const gv=vn(x*0.12+1,y*0.12+7)+rnd(x,y)*0.3;if(gv>0.78||((x&31)<2||(y&31)<2)&&gv>0.66){const k=Math.min(1,(gv-0.62)*2.2);r=lerp(r,44,k);g=lerp(g,88+rnd(x,y)*40,k);b=lerp(b,38,k);}return rgb(r,g,b);});
 const floorTex=[floorAsphalt,floorSide,floorPlaza,floorCracked,floorGrown,floorSideGrown];
 // ---- gloomy evening sky ----
 const skyTex=new Uint32Array(SKYW*128);
@@ -303,8 +302,8 @@ function resize(){const dpr=Math.min(window.devicePixelRatio||1,2);view.width=in
 addEventListener("resize",resize);resize();
 const mm=document.getElementById("mini"),mctx=mm.getContext("2d"),MS=2.5,MMT=66;
 const mmOff=document.createElement("canvas");mmOff.width=mmOff.height=MMT;const mmo=mmOff.getContext("2d"),mmImg=mmo.createImageData(MMT,MMT),mmD=new Uint32Array(mmImg.data.buffer);
-const FLC=[pack(40,46,58),pack(92,98,110),pack(72,82,100),pack(30,34,44),pack(50,92,50),pack(80,120,76)];
-const TLC=[0,pack(150,112,92),pack(60,160,200),pack(200,96,60),pack(110,110,120),pack(124,132,152),pack(36,140,52),pack(70,110,200),pack(206,206,216),pack(94,136,84),pack(228,184,52)];
+const FLC=[pack(40,46,58),pack(92,98,110),pack(72,82,100),pack(30,34,44),pack(54,84,58),pack(84,110,84)];
+const TLC=[0,pack(150,112,92),pack(60,160,200),pack(200,96,60),pack(110,110,120),pack(124,132,152),pack(36,120,52),pack(70,110,200),pack(206,206,216),pack(94,126,88),pack(228,184,52)];
 const UNX=pack(11,14,22);
 function tileCol(x,y){const t=tl(x,y);if(t===0)return FLC[lf[((y&15)<<4)|(x&15)]];return TLC[t]||TLC[1];}
 const P={id:0,name:"P1",x:ORG+1.5,y:ORG+1.5,a:0,pitch:0,aim:0,hp:100,maxHp:100,mag:12,magCap:12,ammo:12,reload:0,bloom:0,gren:2,score:0,damage:20,kills:0,maxAmmo:60,upH:0,upA:0,upD:0,upC:0,down:false,pend:0,reviveT:0,rv:0};
@@ -355,7 +354,7 @@ function spawnCampEnemy(c,kind){const boss=kind==="boss",th=kind==="thrower";
 function activateCamp(c){c.state=1;c.boss=Math.random()<1/3;
  WAVE.hp=BASE_HP+HP_STEP*WAVE.bossesDone;
  const np=Math.max(1,numAlive()),mul=1+COOP_SCALE*(np-1);
- const lv=WAVE.n+2*Math.min(WAVE.round,3),nn=Math.round(Math.min(NORMAL_START+lv,10)*mul),nt=Math.round(Math.min(THROWER_START+lv,5)*mul);
+ const nn=Math.round(Math.min(NORMAL_START+WAVE.n,10)*mul),nt=Math.round(Math.min(THROWER_START+WAVE.n,5)*mul);
  c.alive=0;
  if(c.boss&&spawnCampEnemy(c,"boss"))c.alive++;
  for(let i=0;i<nn;i++)if(spawnCampEnemy(c,"normal"))c.alive++;
@@ -836,6 +835,7 @@ function endGame(txt){hideMap();over=true;running=false;sfx("gameover");if(docum
  $("final").textContent=txt||("Score: "+P.score+"  ·  Camps "+WAVE.n+"  ·  Kills "+P.kills);
  $("again").style.display=net.role==="client"?"none":"";
  $("down").style.display="none";$("gameOver").classList.remove("hidden");}
+const hT=new Uint8Array(8),hH=new Float32Array(8),hD=new Float32Array(8),hS=new Uint8Array(8),lowN=new Uint8Array(RW+8),lowD=new Float32Array((RW+8)*8),lowTop=new Int16Array((RW+8)*8);
 function drawMini(dirX,dirY){const ox=Math.floor(P.x)-33,oy=Math.floor(P.y)-33;
  for(let y=0;y<MMT;y++)for(let x=0;x<MMT;x++)mmD[y*MMT+x]=tileCol(ox+x,oy+y);
  mmo.putImageData(mmImg,0,0);mctx.clearRect(0,0,160,160);mctx.imageSmoothingEnabled=false;
@@ -851,7 +851,7 @@ function drawMini(dirX,dirY){const ox=Math.floor(P.x)-33,oy=Math.floor(P.y)-33;
  for(const q of players){if(!q||q===P||!vis(q.x,q.y))continue;mctx.fillStyle=q.down?"#777":PCOL[q.id%4];mctx.fillRect(X(q.x)-2.5,Y(q.y)-2.5,5,5);}
  mctx.fillStyle=P.down?"#777":"#0f8";mctx.fillRect(78,78,4,4);mctx.strokeStyle="#0f8";mctx.beginPath();mctx.moveTo(80,80);mctx.lineTo(80+dirX*9,80+dirY*9);mctx.stroke();}
 // ===== WORLD MAP (M) =====
-const bmEl=document.getElementById("bm"),bmc=bmEl.getContext("2d"),bmOff=document.createElement("canvas"),MV={cx:0,cy:0,bs:4,sig:"",img:null,d32:null,tw:0,th:0};
+const bmEl=document.getElementById("bm"),bmc=bmEl.getContext("2d"),bmOff=document.createElement("canvas"),MV={cx:0,cy:0,bs:4,sig:"",img:null,d32:null};
 function sizeBigMap(){bmEl.width=innerWidth;bmEl.height=innerHeight;MV.sig="";}
 function showMapEl(v){document.getElementById("bigmap").classList.toggle("hidden",!v);}
 function openMap(){if(mapOpen)return;mapOpen=true;trigger=false;burstLeft=0;aiming=false;$("aim").classList.remove("on");MV.cx=P.x;MV.cy=P.y;sizeBigMap();showMapEl(true);if(document.pointerLockElement)document.exitPointerLock();}
@@ -897,17 +897,19 @@ function render(now){
   let mx=P.x|0,my=P.y|0;const ddx=Math.abs(1/(rdx||1e-9)),ddy=Math.abs(1/(rdy||1e-9));let sx,sy,sdx,sdy;
   if(rdx<0){sx=-1;sdx=(P.x-mx)*ddx}else{sx=1;sdx=(mx+1-P.x)*ddx}
   if(rdy<0){sy=-1;sdy=(P.y-my)*ddy}else{sy=1;sdy=(my+1-P.y)*ddy}
-  let side=0,tile=1;
+  let side=0,nh=0;
   for(let i=0;i<180;i++){if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}
-   tile=tl(mx,my);if(tile)break;}
-  const wh=tile?gH*0.05:0,pd=Math.max(0.05,side===0?sdx-ddx:sdy-ddy);zbuf[x]=pd;
-  let wxx=side===0?P.y+pd*rdy:P.x+pd*rdx;wxx-=Math.floor(wxx);
-  let tx=(wxx*T)|0;if((side===0&&rdx>0)||(side===1&&rdy<0))tx=T-1-tx;
-  const lh=focal/pd,yB=Math.floor(hz+lh/2);let y0=Math.floor(yB-lh*wh),y1=yB;
-  const tex=texs[tile]||texRuin,step=T/lh;if(y0<0)y0=0;if(y1>=H)y1=H-1;
-  const kv=Math.exp(-pd*FOGK),sh=kv*0.92*(side?0.8:1),fr=FOGR*(1-kv),fg=FOGG*(1-kv),fb=FOGB*(1-kv);
-  for(let y=y0;y<=y1;y++){const c=tex[(((63-(((yB-y)*step)|0))&63)<<6)+tx];
-   px32[y*W+x]=(255<<24)|((((c>>16&255)*sh+fb)|0)<<16)|((((c>>8&255)*sh+fg)|0)<<8)|(((c&255)*sh+fr)|0);}}
+   const tile=tl(mx,my);if(tile){const hh=gH*0.05;hT[nh]=tile;hH[nh]=hh;hD[nh]=Math.max(0.05,side===0?sdx-ddx:sdy-ddy);hS[nh]=side;nh++;if(hh>=2||nh>=6)break;}}
+  zbuf[x]=nh>0?hD[nh-1]:200;lowN[x]=0;
+  for(let k=nh-1;k>=0;k--){const pd=hD[k],tile=hT[k],sd=hS[k];
+   let wxx=sd===0?P.y+pd*rdy:P.x+pd*rdx;wxx-=Math.floor(wxx);
+   let tx=(wxx*T)|0;if((sd===0&&rdx>0)||(sd===1&&rdy<0))tx=T-1-tx;
+   const lh=focal/pd,yB=Math.floor(hz+lh/2);let y0=Math.floor(yB-lh*hH[k]),y1=yB;
+   if(hH[k]<2&&lowN[x]<8){const q=x*8+lowN[x]++;lowD[q]=pd;lowTop[q]=y0;}
+   const tex=texs[tile]||texRuin,step=T/lh;if(y0<0)y0=0;if(y1>=H)y1=H-1;
+   const kv=Math.exp(-pd*FOGK),sh=kv*0.92*(sd?0.8:1),fr=FOGR*(1-kv),fg=FOGG*(1-kv),fb=FOGB*(1-kv);
+   for(let y=y0;y<=y1;y++){const c=tex[(((63-(((yB-y)*step)|0))&63)<<6)+tx];
+    px32[y*W+x]=(255<<24)|((((c>>16&255)*sh+fb)|0)<<16)|((((c>>8&255)*sh+fg)|0)<<8)|(((c&255)*sh+fr)|0);}}}
  sorted.length=0;for(const e of enemies){e.d2=(e.x-P.x)**2+(e.y-P.y)**2;sorted.push(e);}
  for(const e of loot){e.d2=(e.x-P.x)**2+(e.y-P.y)**2;sorted.push(e);}
  for(const e of upgrades){e.d2=(e.x-P.x)**2+(e.y-P.y)**2;sorted.push(e);}
@@ -922,6 +924,7 @@ function render(now){
   const tex=isL?lootTex[e.t]:isPl?playerTex[e.pl]:e.boss?bossTex:e.thrower?throwerTex:enemyTex;
   for(let x=Math.max(0,x0);x<=Math.min(W-1,x1);x++){if(ty>=zbuf[x])continue;const u=((x-x0)/size*ST)|0;
    for(let y=Math.max(0,yt);y<=Math.min(H-1,yb);y++){const v=((y-yt)/size*ST)|0;const c=tex[(v&31)*ST+(u&31)];if(!c)continue;
+    if(lowN[x]){let hid=false;const lb=x*8;for(let q=0;q<lowN[x];q++)if(lowD[lb+q]<ty&&y>=lowTop[lb+q]){hid=true;break;}if(hid)continue;}
     px32[y*W+x]=fl?pack(255,255,255):(255<<24)|((((c>>16&255)*sh+fb)|0)<<16)|((((c>>8&255)*sh+fg)|0)<<8)|(((c&255)*sh+fr)|0);}}}
  for(const e of enemies){const s=e.shield;if(!s)continue;
   const ex=s.bx-s.ax,ey=s.by-s.ay,fade=Math.min(1,Math.max(0,e.shLife)/0.4);
