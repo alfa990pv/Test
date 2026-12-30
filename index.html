@@ -12,7 +12,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:syste
 #aim.on{background:#0cfb}
 #mini{position:fixed;right:10px;top:10px;width:160px;height:160px;border:1px solid #0ff8;background:#000a;pointer-events:none}
 #overlay,#gameOver,#settings{position:fixed;inset:0;background:#000d;display:grid;place-content:center;text-align:center;gap:14px;padding:20px}
-#overlay.hidden,#gameOver.hidden,#settings.hidden{display:none !important}
+#overlay.hidden,#gameOver.hidden,#settings.hidden,#bigmap.hidden{display:none !important}
 button{font:700 18px system-ui;padding:12px 28px;border:0;border-radius:10px;background:#0cf;color:#012}
 input#code{font:700 20px system-ui;width:130px;padding:10px;border-radius:10px;border:2px solid #0cf;background:#012;color:#fff;text-align:center;text-transform:uppercase;-webkit-user-select:text;user-select:text}
 #netmsg{min-height:20px;font-weight:700;color:#8ef}
@@ -56,17 +56,24 @@ small{opacity:.75}
 .ub span{position:absolute;inset:0;text-align:center;font:700 10px/12px system-ui}
 #banner{position:fixed;left:0;right:0;top:22%;text-align:center;font:800 clamp(22px,6vw,50px) system-ui;text-shadow:0 0 12px #000,2px 2px 0 #000;opacity:0;pointer-events:none;padding:0 10px}
 #down{position:fixed;left:0;right:0;top:38%;text-align:center;font:800 clamp(18px,4.5vw,36px) system-ui;color:#f66;text-shadow:0 0 10px #000,2px 2px 0 #000;display:none;pointer-events:none;padding:0 10px}
+#bigmap{position:fixed;inset:0;background:#05070c}
+#bm{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#bmtools{position:absolute;right:12px;top:12px;display:flex;gap:8px}
+#bmtools button{padding:8px 14px;font-size:14px;border-radius:8px}
+#mmhint{position:fixed;right:10px;top:174px;font:700 11px system-ui;opacity:.75;text-shadow:0 0 4px #000;pointer-events:none}
+#mapb{right:10px;top:192px;width:calc(64px*var(--ui));height:calc(34px*var(--ui));border-radius:10px;background:#0cf4;border:2px solid #0cf;font-size:12px}
 </style></head><body>
 <canvas id="view"></canvas>
-<canvas id="mini" width="160" height="160"></canvas>
+<canvas id="mini" width="160" height="160"></canvas><div id="mmhint">M = WORLD MAP</div>
 <div id="boss"><div id="bossName">BOSS</div><div id="bossBar"><div id="bossFill"></div></div></div>
 <div id="banner"></div><div id="down"></div>
 <div id="unlocks"><div class="ub" id="ubB"><i></i><span></span></div><div class="ub" id="ubA"><i></i><span></span></div></div>
 <div id="flash"></div><div id="hitm"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div><div id="cross"><i class="v u"></i><i class="v d"></i><i class="h l"></i><i class="h r"></i><b></b></div>
 <div id="hud"><span id="sc">Score 0</span><div id="hpwrap"><div id="hpghost"></div><div id="hpfill"></div><span id="hptxt">HP 100</span></div><span id="am">Ammo 30</span><span id="gr">Nades 2</span><span id="wv">Wave 0</span><span id="room"></span><span id="cmp"></span><span id="rvv"></span><span id="fm">SINGLE</span><span id="ds">Dash READY</span><span id="ups">UPG H0 A0 D0 C0</span></div>
-<div id="touch"><div id="joystick"><div id="knob"></div></div><div id="dash" class="tb">DASH</div><div id="mode" class="tb">MODE</div><div id="nade" class="tb">NADE</div><div id="rel" class="tb">RELOAD</div><div id="aim" class="tb">AIM</div><div id="fire" class="tb">FIRE</div></div>
+<div id="touch"><div id="joystick"><div id="knob"></div></div><div id="dash" class="tb">DASH</div><div id="mode" class="tb">MODE</div><div id="nade" class="tb">NADE</div><div id="rel" class="tb">RELOAD</div><div id="aim" class="tb">AIM</div><div id="fire" class="tb">FIRE</div><div id="mapb" class="tb">MAP</div></div>
+<div id="bigmap" class="hidden"><canvas id="bm"></canvas><div id="bmtools"><button id="bmz1">+</button><button id="bmz2">-</button><button id="bmc">CENTRE</button><button id="bmclose">CLOSE</button></div></div>
 <div id="overlay"><h1>RAYSTRIKE: DEAD CITY</h1>
-<small>Desktop: WASD move, mouse look, left-click shoot, hold right-click or E to aim, Shift sprint, R reload, G grenade, C dash, V fire mode<br>Touch: joystick left, drag screen to look, AIM toggle, NADE, DASH, MODE, RELOAD + FIRE<br>Red = +25 max HP · Cyan = +3 magazine · Orange = +10 damage · Green = +5 max ammo (stackable, per player)<br>Zombie camps are scattered across the ruined city: 1 in 3 has a boss, and every camp cleared counts as a wave. Follow the camp arrow in the HUD.<br>Kill 10 enemies to unlock BURST, 30 for AUTO (each player's own kills).<br>Co-op: up to 4 players. Every 5th boss kill earns a team revive; stand next to a downed teammate to revive them.</small>
+<small>Desktop: WASD move, mouse look, left-click shoot, hold right-click or E to aim, Shift sprint, R reload, G grenade, C dash, V fire mode, M world map (arrows or drag to pan)<br>Touch: joystick left, drag screen to look, AIM toggle, NADE, DASH, MODE, RELOAD + FIRE<br>Red = +25 max HP · Cyan = +3 magazine · Orange = +10 damage · Green = +5 max ammo (stackable, per player)<br>Zombie camps are scattered across the ruined city: 1 in 3 has a boss, and every camp cleared counts as a wave. Follow the camp arrow in the HUD.<br>Kill 10 enemies to unlock BURST, 30 for AUTO (each player's own kills).<br>Co-op: up to 4 players. Every 5th boss kill earns a team revive; stand next to a downed teammate to revive them.</small>
 <div class="btns"><button id="start">PLAY</button><button id="hostBtn">HOST CO-OP</button></div>
 <div class="btns"><input id="code" placeholder="CODE" maxlength="4" autocomplete="off"><button id="joinBtn">JOIN</button></div>
 <div id="netmsg"></div>
@@ -77,40 +84,69 @@ small{opacity:.75}
 <script>
 (function(){
 "use strict";
-const MW=64,MH=64,map=new Uint8Array(MW*MH),ftype=new Uint8Array(MW*MH),CAMP_SPOTS=[];
+const ORG=1048576,WMAX=2097152;
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
-(function genCity(){
- const rng=mulberry32(20261230),plaza=new Uint8Array(MW*MH);
- map.fill(5);
- for(let y=2;y<MH-2;y++)for(let x=2;x<MW-2;x++)map[y*MW+x]=0;
- const fill=(x0,y0,w,h,t)=>{for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)map[y*MW+x]=t;};
- const clear=(x0,y0,w,h,p)=>{for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++){map[y*MW+x]=0;if(p)plaza[y*MW+x]=1;}};
- const starts=[6,20,34,48],spots=[];
- for(let bj=0;bj<4;bj++)for(let bi=0;bi<4;bi++){
-  const x0=starts[bi],y0=starts[bj],r=rng(),tile=1+((rng()*3)|0);
-  if(r<0.16){clear(x0,y0,10,10,1);for(const q of [[2,2],[7,2],[2,7],[7,7]])fill(x0+q[0],y0+q[1],1,1,4);spots.push([x0+5,y0+5]);}
-  else if(r<0.5){fill(x0,y0,10,10,tile);clear(x0+2,y0+2,6,6,1);const s=(rng()*4)|0;
-   if(s===0)clear(x0+4,y0,2,2,1);else if(s===1)clear(x0+4,y0+8,2,2,1);else if(s===2)clear(x0,y0+4,2,2,1);else clear(x0+8,y0+4,2,2,1);
-   fill(x0+2,y0+2,2,1,3);fill(x0+6,y0+7,2,1,3);spots.push([x0+5,y0+5]);}
-  else{fill(x0,y0,10,10,tile);if(r>0.78||rng()<0.4){if(rng()<0.5)clear(x0+4,y0,2,10,0);else clear(x0,y0+4,10,2,0);}}
- }
- for(let i=0;i<90;i++){const x=2+((rng()*60)|0),y=2+((rng()*60)|0);if(x<10&&y<10)continue;const k=rng(),hz=rng()<0.5;
-  let w=1,h=1,t=4;if(k<0.45){t=3;w=hz?2:1;h=hz?1:2;}else if(k<0.8){w=2;h=2;}
-  let ok=x+w<MW-2&&y+h<MH-2;for(let yy=y;ok&&yy<y+h;yy++)for(let xx=x;xx<x+w;xx++)if(map[yy*MW+xx]!==0||plaza[yy*MW+xx])ok=false;
-  if(ok)fill(x,y,w,h,t);}
- const seen=new Uint8Array(MW*MH),stk=[3*MW+3];seen[stk[0]]=1;
- while(stk.length){const c=stk.pop();for(const d of [1,-1,MW,-MW]){const n=c+d;if(n>=0&&n<MW*MH&&map[n]===0&&!seen[n]){seen[n]=1;stk.push(n);}}}
- for(let i=0;i<MW*MH;i++)if(map[i]===0&&!seen[i])map[i]=1;
- for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const i=y*MW+x;if(map[i]!==0)continue;let f=0;
-  if(plaza[i])f=2;else for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(map[(y+dy)*MW+x+dx]!==0)f=1;ftype[i]=f;}
- const cand=spots.slice();for(const a of [4,18,32,46,60])for(const b of [4,18,32,46,60])cand.push([a,b]);
- for(let i=cand.length-1;i>0;i--){const j=(rng()*(i+1))|0,t=cand[i];cand[i]=cand[j];cand[j]=t;}
- for(const c of cand){if(CAMP_SPOTS.length>=8)break;
-  let ok=map[c[1]*MW+c[0]]===0&&map[(c[1]-1)*MW+c[0]]===0&&map[c[1]*MW+c[0]-1]===0&&seen[c[1]*MW+c[0]]===1;
-  if(Math.hypot(c[0]-4,c[1]-4)<20)ok=false;
-  for(const s of CAMP_SPOTS)if(Math.hypot(s[0]-c[0],s[1]-c[1])<13)ok=false;
-  if(ok)CAMP_SPOTS.push(c);}
-})();
+// ===== INFINITE CITY (deterministic, generated per 16x16 chunk) =====
+const hsh=(a,b,c)=>{let h=Math.imul(a|0,0x27d4eb2d)^Math.imul(b|0,0x165667b1)^Math.imul(c|0,0x9e3779b1);h^=h>>>15;h=Math.imul(h,0x85ebca6b);h^=h>>>13;h=Math.imul(h,0xc2b2ae35);h^=h>>>16;return(h>>>0)/4294967296;};
+function vnz(x,y,s){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+ const a=hsh(xi,yi,s),b=hsh(xi+1,yi,s),c=hsh(xi,yi+1,s),d=hsh(xi+1,yi+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
+const jitX=k=>k===0?0:Math.floor(hsh(k,11,5)*5)-2,jitY=k=>k===0?0:Math.floor(hsh(k,23,9)*5)-2;
+const cellIdx=(u,jf)=>{let i=Math.floor(u/14);if(u<14*i+jf(i))i--;else if(u>=14*(i+1)+jf(i+1))i++;return i;};
+const cells=new Map();let bz=0,bht=20;
+function cell(i,j){const k=i*200003+j;let c=cells.get(k);if(c)return c;
+ const xa=14*i+jitX(i)+3,xb=14*(i+1)+jitX(i+1)-3,ya=14*j+jitY(j)+3,yb=14*(j+1)+jitY(j+1)-3,bw=xb-xa,bh=yb-ya;
+ let r=hsh(i,j,1);if((i===0||i===-1)&&(j===0||j===-1))r=0.05;
+ const q=hsh(i,j,5),hh=hsh(i,j,6);
+ c={xa,xb,ya,yb,ty:0,tile:1,ht:40,camp:false,side:(hsh(i,j,8)*4)|0,i0:0,i1:0,j0:0,j1:0};
+ if(r<0.22){c.ty=0;c.camp=Math.max(Math.abs(i),Math.abs(j))>=2&&hsh(i,j,3)<0.85;}
+ else{c.tile=q<0.4?1:q<0.65?2:q<0.85?5:9;
+  c.ht=Math.round((c.tile===2?4+2.2*hh:c.tile===5?3+1.4*hh:2.4+1.1*hh)*20);
+  if(r<0.5&&bw>=6&&bh>=6)c.ty=1;
+  else{c.ty=2;const a=Math.floor(hsh(i,j,7)*2),b=Math.floor(hsh(i,j,12)*2),d=Math.floor(hsh(i,j,13)*2),e=Math.floor(hsh(i,j,14)*2);
+   if(bw-a-b>=3){c.i0=a;c.i1=b;}if(bh-d-e>=3){c.j0=d;c.j1=e;}}}
+ cells.set(k,c);return c;}
+function baseTile(x,y){const u=x-ORG,v=y-ORG,c=cell(cellIdx(u,jitX),cellIdx(v,jitY));bz=0;bht=20;
+ if(u<c.xa||u>=c.xb||v<c.ya||v>=c.yb)return 0;
+ if(c.ty===0){bz=1;if(c.xb-c.xa>=5&&c.yb-c.ya>=5&&(u===c.xa+1||u===c.xb-2)&&(v===c.ya+1||v===c.yb-2)){bht=9;return 4;}return 0;}
+ if(c.ty===1){if(u>=c.xa+2&&u<c.xb-2&&v>=c.ya+2&&v<c.yb-2){bz=1;return 0;}
+  const mx=((c.xa+c.xb)>>1)-1,my=((c.ya+c.yb)>>1)-1,s=c.side;
+  if((s===0&&v<c.ya+2&&u>=mx&&u<mx+2)||(s===1&&v>=c.yb-2&&u>=mx&&u<mx+2)||(s===2&&u<c.xa+2&&v>=my&&v<my+2)||(s===3&&u>=c.xb-2&&v>=my&&v<my+2)){bz=1;return 0;}
+  bht=c.ht;return c.tile;}
+ if(u<c.xa+c.i0||u>=c.xb-c.i1||v<c.ya+c.j0||v>=c.yb-c.j1)return 0;
+ bht=c.ht;return c.tile;}
+function genChunk(cx,cy){const m=new Uint8Array(256),f=new Uint8Array(256),h=new Uint8Array(256),x0=cx*16,y0=cy*16;
+ for(let ly=0;ly<16;ly++)for(let lx=0;lx<16;lx++){const x=x0+lx,y=y0+ly,i=ly*16+lx,t=baseTile(x,y),pz=bz,ht=bht;m[i]=t;
+  if(t){h[i]=ht;continue;}
+  if(pz){f[i]=2;continue;}
+  let sw=false;for(let dy=-1;dy<=1&&!sw;dy++)for(let dx=-1;dx<=1;dx++)if((dx||dy)&&baseTile(x+dx,y+dy)!==0){sw=true;break;}
+  const u=x-ORG,v=y-ORG,nv=vnz(u*0.14,v*0.14,31),nc=vnz(u*0.1+9,v*0.1-4,47);
+  f[i]=sw?(nv>0.6?5:1):(nv>0.62?4:nc>0.56?3:0);}
+ const rg=mulberry32((Math.imul(cx,73856093)^Math.imul(cy,19349663))>>>0);
+ const place=(lx,ly,w,hh,tile,ht,side)=>{if(lx<1||ly<1||lx+w>15||ly+hh>15)return false;
+  if(Math.abs(x0+lx-ORG)<9&&Math.abs(y0+ly-ORG)<9)return false;
+  for(let yy=ly-1;yy<=ly+hh;yy++)for(let xx=lx-1;xx<=lx+w;xx++){const q=yy*16+xx;if(m[q]!==0)return false;
+   if(xx>=lx&&xx<lx+w&&yy>=ly&&yy<ly+hh){const ft=f[q];if(ft===2||(!side&&(ft===1||ft===5)))return false;}}
+  for(let yy=ly;yy<ly+hh;yy++)for(let xx=lx;xx<lx+w;xx++){m[yy*16+xx]=tile;h[yy*16+xx]=ht;}return true;};
+ const R=n=>1+((rg()*n)|0);
+ for(let k=0;k<7;k++){const hz=rg()<0.5;place(R(13),R(13),hz?2:1,hz?1:2,(rg()*3|0)===0?3:(rg()*2|0)?7:10,12,false);}
+ for(let k=0;k<2;k++){const hz=rg()<0.5;place(R(11),R(11),hz?4:1,hz?1:4,8,21,false);}
+ for(let k=0;k<3;k++){const hz=rg()<0.5;place(R(13),R(13),hz?2:1,hz?1:2,4,9,false);}
+ for(let ly=1;ly<15;ly++)for(let lx=1;lx<15;lx++){const ft=f[ly*16+lx];
+  if(m[ly*16+lx]===0&&((ft===4||ft===5)&&rg()<0.12||ft===0&&rg()<0.004))place(lx,ly,1,1,6,17,true);}
+ return{m,f,h};}
+const chunks=new Map();let lcx=-1,lcy=-1,lm=null,lf=null,lh=null,gH=20;
+function loadChunk(cx,cy){const k=cx*131072+cy;let c=chunks.get(k);if(!c){if(chunks.size>2500){chunks.clear();cells.clear();}c=genChunk(cx,cy);chunks.set(k,c);}lcx=cx;lcy=cy;lm=c.m;lf=c.f;lh=c.h;}
+function tl(x,y){if(x<0||y<0||x>=WMAX||y>=WMAX){gH=60;return 5;}const cx=x>>4,cy=y>>4;if(cx!==lcx||cy!==lcy)loadChunk(cx,cy);const i=((y&15)<<4)|(x&15);gH=lh[i];return lm[i];}
+function fl(x,y){if(x<0||y<0||x>=WMAX||y>=WMAX)return 0;const cx=x>>4,cy=y>>4;if(cx!==lcx||cy!==lcy)loadChunk(cx,cy);return lf[((y&15)<<4)|(x&15)];}
+function campAt(i,j){const c=cell(i,j);if(!c.camp)return null;return{x:ORG+((c.xa+c.xb)>>1)+0.5,y:ORG+((c.ya+c.yb)>>1)+0.5};}
+// ===== EXPLORED AREA (for the world map) =====
+const expl=new Map();let explVer=0,lastEx=-1,lastEy=-1;
+function explClear(){expl.clear();explVer++;lastEx=lastEy=-1;}
+function markExplored(px,py){const ix=px|0,iy=py|0;if(ix===lastEx&&iy===lastEy)return;lastEx=ix;lastEy=iy;const R=13;
+ for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){if(dx*dx+dy*dy>R*R+R)continue;const x=ix+dx,y=iy+dy;if(x<0||y<0||x>=WMAX||y>=WMAX)continue;
+  const k=(x>>4)*131072+(y>>4);let a=expl.get(k);if(!a){a=new Uint8Array(256);expl.set(k,a);}a[((y&15)<<4)|(x&15)]=1;}explVer++;}
+let eK=-1,eA=null;
+function isExpl(x,y){if(x<0||y<0||x>=WMAX||y>=WMAX)return false;const k=(x>>4)*131072+(y>>4);if(k!==eK){eK=k;eA=expl.get(k)||null;}return eA!==null&&eA[((y&15)<<4)|(x&15)]===1;}
 const T=64;
 const pack=(r,g,b)=>((255<<24)|(b<<16)|(g<<8)|r)>>>0;
 const rnd=(x,y)=>{let n=Math.sin(x*12.9898+y*78.233)*43758.5453;return n-Math.floor(n);};
@@ -162,7 +198,29 @@ const texWall=mkTex((x,y)=>{const n=rnd(x,y)*14,st=vn(x*0.12,y*0.03)*28;let r=10
  if(y<3||y>=60||(x&31)===0){r*=0.55;g*=0.55;b*=0.6;}
  if(((x*5+y*3+((rnd(x>>3,y>>3)*20)|0))%67)===0){r*=0.55;g*=0.55;b*=0.6;}
  return rgb(r,g,b);});
-const texs=[null,texRuin,texGlass,texCont,texRubble,texWall];
+function carTex(br,bg,bb,sd,taxi){return mkTex((x,y)=>{const n=rnd(x,y)*14;let r,g,b;
+ if(y<26){r=br*0.75;g=bg*0.75;b=bb*0.75;}
+ else if(y<40){if(x%21<3){r=br*0.65;g=bg*0.65;b=bb*0.65;}else{r=16+((x*y)%7)*2;g=24+((x+y)%5)*3;b=34+((x*3+y)%6)*2;if(rnd(x>>2,(y>>2)+sd)>0.82){r+=70;g+=80;b+=90;}}}
+ else if(y<56){r=br+n;g=bg+n;b=bb+n;if(taxi&&y>=46&&y<49){r=20;g=20;b=20;}
+  const ru=vn(x*0.12+sd,y*0.2);if(ru>0.55){r=lerp(r,122,0.6);g=lerp(g,70,0.6);b=lerp(b,46,0.6);}
+  if(x<2||x>61||y===40||y===55){r*=0.5;g*=0.5;b*=0.5;}}
+ else{r=22;g=24;b=30;}
+ if(y>=48){const d1=Math.hypot(x-14,y-57),d2=Math.hypot(x-50,y-57);const d=Math.min(d1,d2);if(d<8){if(d<3){r=120;g=124;b=132;}else if(d<5.5){r=34;g=36;b=44;}else{r=12;g=12;b=14;}}}
+ return rgb(r,g,b);});}
+const texCar=carTex(118,46,40,3,false),texCar2=carTex(44,78,128,9,false),texTaxi=carTex(214,172,40,5,true);
+const texTruck=mkTex((x,y)=>{const n=rnd(x,y)*12;let r=184+n,g=188+n,b=196+n;if(x%8===0){r*=0.72;g*=0.72;b*=0.76;}
+ const ru=vn(x*0.1+2,y*0.05)*vn(x*0.35,y*0.08);if(ru>0.36&&y>14){r=lerp(r,128,0.6);g=lerp(g,84,0.6);b=lerp(b,62,0.6);}
+ if(y>=18&&y<27){r=(x>>4)&1?150:40;g=(x>>4)&1?42:58;b=(x>>4)&1?40:110;}
+ if(y<3){r*=0.6;g*=0.6;b*=0.65;}
+ if(y>=52){r=30;g=32;b=38;const d=Math.min(Math.hypot(x-14,y-60),Math.hypot(x-50,y-60));if(d<9){if(d<3.5){r=110;g=114;b=122;}else if(d<6){r=34;g=36;b=44;}else{r=12;g=12;b=14;}}}
+ return rgb(r,g,b);});
+const texBush=mkTex((x,y)=>{const a=vn(x*0.2,y*0.2),b=rnd(x,y);let r=24+a*30+b*10,g=64+a*96+b*30,bl=20+a*20;
+ if(b>0.93){r=10;g=30;bl=12;}if(b<0.03){r=150;g=70;bl=90;}if(y>56&&((x>>2)&1)){r=70;g=50;bl=32;}return rgb(r,g,bl);});
+const texVine=Uint32Array.from(texRuin);
+for(let y=0;y<64;y++)for(let x=0;x<64;x++){const thr=0.8-(y/64)*0.5,v=vn(x*0.16+3,y*0.07)+rnd(x,y)*0.2,hang=rnd(x>>1,3)>0.72&&y<10+rnd(x>>1,4)*44;
+ if(v>thr||hang){const k=rnd(x+9,y);texVine[y*64+x]=rgb(30+k*28,78+k*80,26+k*18);}}
+const texs=[null,texRuin,texGlass,texCar,texRubble,texWall,texBush,texCar2,texTruck,texVine,texTaxi];
+
 // ---- broken street floors ----
 const floorAsphalt=mkTex((x,y)=>{const n=rnd(x,y)*14,p=vn(x*0.08,y*0.08)*18;return rgb(46+n+p,52+n+p,64+n+p);});
 {const t=floorAsphalt,rg=mulberry32(77);
@@ -178,7 +236,15 @@ addCracks(floorSide,7,9,rgb(34,40,50),45);
 const floorPlaza=mkTex((x,y)=>{const t=((x>>4)+(y>>4))&1,n=rnd(x,y)*12;let r=(t?74:62)+n,g=(t?84:72)+n,b=(t?102:88)+n;
  if((x&15)===0||(y&15)===0){r*=0.5;g*=0.5;b*=0.55;}if(vn(x*0.15,y*0.15)>0.72){r=44;g=78;b=72;}return rgb(r,g,b);});
 addCracks(floorPlaza,6,13,rgb(24,30,40),40);
-const floorTex=[floorAsphalt,floorSide,floorPlaza];
+const floorCracked=mkTex((x,y)=>{const n=rnd(x,y)*14,p=vn(x*0.08,y*0.08)*18;return rgb(42+n+p,48+n+p,58+n+p);});
+addCracks(floorCracked,26,21,rgb(12,14,20),60);
+{let x=4,y=60;for(let s=0;s<90;s++){for(let w=-1;w<=1;w++)floorCracked[(((Math.floor(y)+w)&63)<<6)+(Math.floor(x)&63)]=rgb(8,10,14);x+=0.7;y-=0.7+Math.sin(s*0.5)*0.5;}}
+const floorGrown=mkTex((x,y)=>{const n=rnd(x,y)*14,p=vn(x*0.08,y*0.08)*18;let r=46+n+p,g=52+n+p,b=62+n+p;const gv=vn(x*0.13+5,y*0.13)+rnd(x,y)*0.25;
+ if(gv>0.62){const k=Math.min(1,(gv-0.62)*2.6+0.3);r=lerp(r,36+rnd(y,x)*20,k);g=lerp(g,92+rnd(x*3,y)*60,k);b=lerp(b,30,k);}return rgb(r,g,b);});
+addCracks(floorGrown,8,31,rgb(20,26,24),40);
+const floorSideGrown=mkTex((x,y)=>{const n=rnd(x,y)*12,p=vn(x*0.1,y*0.1)*14;let r=92+n+p,g=100+n+p,b=112+n+p;if((x&31)===0||(y&31)===0){r*=0.55;g*=0.55;b*=0.6;}
+ const gv=vn(x*0.12+1,y*0.12+7)+rnd(x,y)*0.3;if(gv>0.58||((x&31)<2||(y&31)<2)&&gv>0.4){const k=Math.min(1,(gv-0.5)*2.5);r=lerp(r,40,k);g=lerp(g,100+rnd(x,y)*50,k);b=lerp(b,34,k);}return rgb(r,g,b);});
+const floorTex=[floorAsphalt,floorSide,floorPlaza,floorCracked,floorGrown,floorSideGrown];
 // ---- gloomy evening sky ----
 const skyTex=new Uint32Array(SKYW*128);
 for(let u=0;u<SKYW;u++){
@@ -235,14 +301,15 @@ function resize(){const dpr=Math.min(window.devicePixelRatio||1,2);view.width=in
   bg[y]=pack(r|0,g|0,b|0);}
  vctx.imageSmoothingEnabled=false;}
 addEventListener("resize",resize);resize();
-const mm=document.getElementById("mini"),mctx=mm.getContext("2d"),MS=2.5;
-const mmCache=document.createElement("canvas");mmCache.width=MW*MS;mmCache.height=MH*MS;
-function buildMinimap(){const c=mmCache.getContext("2d"),col=["#0b0f1a","#8a6a58","#2c8fb8","#7f8e9a","#5d6773","#4a5565"];
- for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){c.fillStyle=col[map[y*MW+x]]||col[1];c.fillRect(Math.floor(x*MS),Math.floor(y*MS),Math.ceil(MS),Math.ceil(MS));}}
-buildMinimap();
-const P={id:0,name:"P1",x:2.5,y:2.5,a:0,pitch:0,aim:0,hp:100,maxHp:100,mag:12,magCap:12,ammo:12,reload:0,bloom:0,gren:2,score:0,damage:20,kills:0,maxAmmo:60,upH:0,upA:0,upD:0,upC:0,down:false,pend:0,reviveT:0,rv:0};
+const mm=document.getElementById("mini"),mctx=mm.getContext("2d"),MS=2.5,MMT=66;
+const mmOff=document.createElement("canvas");mmOff.width=mmOff.height=MMT;const mmo=mmOff.getContext("2d"),mmImg=mmo.createImageData(MMT,MMT),mmD=new Uint32Array(mmImg.data.buffer);
+const FLC=[pack(40,46,58),pack(92,98,110),pack(72,82,100),pack(30,34,44),pack(50,92,50),pack(80,120,76)];
+const TLC=[0,pack(150,112,92),pack(60,160,200),pack(200,96,60),pack(110,110,120),pack(124,132,152),pack(36,140,52),pack(70,110,200),pack(206,206,216),pack(94,136,84),pack(228,184,52)];
+const UNX=pack(11,14,22);
+function tileCol(x,y){const t=tl(x,y);if(t===0)return FLC[lf[((y&15)<<4)|(x&15)]];return TLC[t]||TLC[1];}
+const P={id:0,name:"P1",x:ORG+1.5,y:ORG+1.5,a:0,pitch:0,aim:0,hp:100,maxHp:100,mag:12,magCap:12,ammo:12,reload:0,bloom:0,gren:2,score:0,damage:20,kills:0,maxAmmo:60,upH:0,upA:0,upD:0,upC:0,down:false,pend:0,reviveT:0,rv:0};
 const players=[P];
-const SPAWN=[[3.5,3.5],[5.5,3.5],[3.5,5.5],[5.5,5.5]];
+const SPAWN=[[ORG-1.5,ORG-1.5],[ORG+1.5,ORG-1.5],[ORG-1.5,ORG+1.5],[ORG+1.5,ORG+1.5]];
 const TEAM={revives:0,bossKills:0};
 const net={role:"solo",peer:null,id:0,conns:{},hostConn:null,accT:0,inT:0};
 const MAXAMMO=60,MAXG=4,lootTex={a:new Uint32Array(1024),h:new Uint32Array(1024),g:new Uint32Array(1024),hg:new Uint32Array(1024),x:new Uint32Array(1024),uh:new Uint32Array(1024),ua:new Uint32Array(1024),ud:new Uint32Array(1024),uc:new Uint32Array(1024)};
@@ -250,7 +317,7 @@ for(let y=0;y<32;y++)for(let x=0;x<32;x++){const e=x<3||x>28||y<3||y>28;
  if(x>=2&&x<30&&y>=2&&y<30){lootTex.a[y*32+x]=e?pack(90,70,0):((x>>3)&1&&y>12&&y<20?pack(60,40,0):pack(255,200,30));
  const cr=(Math.abs(x-16)<4&&y>7&&y<25)||(Math.abs(y-16)<4&&x>7&&x<25);lootTex.h[y*32+x]=e?pack(230,230,230):cr?pack(230,30,50):pack(245,245,245);}}
 let nades=[],hpS=100,hpG=100,lastRT=0,aiming=false,enemies=[],sorted=[],running=false,over=false,last=0,spawnT=0,ammoT=0,lootT=8,upgradeT=16,loot=[],upgrades=[],hitT=-1e4,shotT=-1e4,raf=0,enemySeq=0;
-const keys={};let started=false;let camps=[];
+const keys={};let started=false;let camps=[],campMap=new Map(),discT=0,mapOpen=false;
 // ===== NETWORK HELPERS =====
 const peerCount=()=>{let n=0;for(const k in net.conns)if(net.conns[k]&&net.conns[k].open)n++;return n;};
 const numPlayers=()=>{let n=0;for(const p of players)if(p)n++;return n;};
@@ -274,9 +341,10 @@ const modeOpen=m=>m===0||(m===1&&P.kills>=UNLOCK_BURST)||(m===2&&P.kills>=UNLOCK
 function unlockCheck(prev,now){if(prev<UNLOCK_BURST&&now>=UNLOCK_BURST)banner("BURST FIRE UNLOCKED  (V / MODE)");
  else if(prev<UNLOCK_AUTO&&now>=UNLOCK_AUTO)banner("FULL AUTO UNLOCKED  (V / MODE)");}
 
-function buildCamps(){camps=[];
- for(let i=0;i<CAMP_SPOTS.length;i++){const s=CAMP_SPOTS[i];camps.push({id:i,x:s[0]+0.5,y:s[1]+0.5,state:0,alive:0,boss:false,alertPrev:false,alertNow:false});}
- WAVE.total=camps.length;}
+function discoverCamps(px,py,R){const u0=px-ORG-R,u1=px-ORG+R,v0=py-ORG-R,v1=py-ORG+R,i0=cellIdx(u0,jitX),i1=cellIdx(u1,jitX),j0=cellIdx(v0,jitY),j1=cellIdx(v1,jitY);
+ for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const k=i+","+j;if(campMap.has(k))continue;const a=campAt(i,j);if(!a)continue;
+  const c={id:camps.length,key:k,x:a.x,y:a.y,state:0,alive:0,boss:false,alertPrev:false,alertNow:false};camps.push(c);campMap.set(k,c);}}
+function buildCamps(){camps=[];campMap=new Map();for(const q of players)if(q)discoverCamps(q.x,q.y,90);WAVE.total=camps.length;}
 function spawnCampEnemy(c,kind){const boss=kind==="boss",th=kind==="thrower";
  for(let i=0;i<80;i++){const a=Math.random()*6.283,r=boss?0:0.9+Math.random()*3,x=c.x+Math.cos(a)*r,y=c.y+Math.sin(a)*r;
   if(solid(x,y)||!enemyCanMove(null,x,y)||!clearLine(c.x,c.y,x,y))continue;
@@ -295,14 +363,16 @@ function activateCamp(c){c.state=1;c.boss=Math.random()<1/3;
  if(c.alive===0)c.state=2;
  hud();}
 function campCleared(c){c.state=2;WAVE.n++;if(c.boss)WAVE.bossesDone++;
- hostBanner("CAMP CLEARED  "+WAVE.n+"/"+camps.length+(c.boss?"  -  ENEMIES +"+HP_STEP+" HP":""));
+ hostBanner("CAMP CLEARED  ("+WAVE.n+" total)"+(c.boss?"  -  ENEMIES +"+HP_STEP+" HP":""));
  dropLoot(c.x,c.y,"h");dropUpgrade(c.x+1,c.y);}
+const DESPAWN_R2=80*80;
 function campUpdate(dt){
  WAVE.actCD=Math.max(0,WAVE.actCD-dt);
  if(WAVE.actCD<=0)act:for(const c of camps){if(c.state!==0)continue;
   for(const p of players){if(p&&!p.down&&(p.x-c.x)**2+(p.y-c.y)**2<ACTIVATE_R2){activateCamp(c);WAVE.actCD=1.5;break act;}}}
- if(WAVE.respawnT<=0&&camps.length&&camps.every(c=>c.state===2)){WAVE.respawnT=8;hostBanner("CITY CLEARED - NEW HORDES ARE MOVING IN...");}
- if(WAVE.respawnT>0){WAVE.respawnT-=dt;if(WAVE.respawnT<=0){WAVE.respawnT=0;WAVE.n=0;WAVE.round++;for(const c of camps){c.state=0;c.alive=0;}}}}
+ for(const c of camps){if(c.state!==1)continue;let near=false;
+  for(const p of players){if(p&&(p.x-c.x)**2+(p.y-c.y)**2<DESPAWN_R2){near=true;break;}}
+  if(!near){for(let i=enemies.length-1;i>=0;i--)if(enemies[i].camp===c.id)enemies.splice(i,1);c.state=0;c.alive=0;}}}
 function idleEnemy(e,dt,now){
  e.wanderT=(e.wanderT||0)-dt;
  if(!e.wt||e.wanderT<=0){e.wanderT=2+Math.random()*3;const a=Math.random()*6.283,r=Math.random()*2.2,wx=e.home.x+Math.cos(a)*r,wy=e.home.y+Math.sin(a)*r;
@@ -359,19 +429,19 @@ function enemyAbilities(e,dt,d2,tg){
   if(e.shield&&distSeg(p.x,p.y,e.shield)<0.35)p.pend+=SHIELD_DPS*dt;
   const dx=p.x-e.x,dy=p.y-e.y;if(dx*dx+dy*dy<(e.boss?0.9:0.45))p.pend+=18*dt*(e.dmgMul||1);}}
 const $=id=>document.getElementById(id);
-const solid=(x,y)=>x<0||y<0||x>=MW||y>=MH||map[(y|0)*MW+(x|0)]!==0;
+const solid=(x,y)=>x<0||y<0||tl(x|0,y|0)!==0;
 
 function reset(){const sp=SPAWN[net.id||0];P.id=net.id||0;P.name="P"+(P.id+1);P.x=sp[0];P.y=sp[1];P.a=0.6;P.hp=P.maxHp=100;P.mag=P.magCap=12;P.ammo=12;P.damage=20;P.maxAmmo=60;P.kills=0;P.upH=P.upA=P.upD=P.upC=0;P.down=false;P.pend=0;P.reviveT=0;P.rv=0;P.reload=0;P.bloom=0;P.gren=2;nades=[];hpS=hpG=100;dashT=dashCD=0;dmgNums=[];burstLeft=0;trigger=false;fireCD=0;fmode=0;P.score=0;enemies=[];loot=[];upgrades=[];lootT=8;upgradeT=16;P.pitch=0;P.aim=0;aiming=false;$("aim").classList.remove("on");over=false;spawnT=0;
  TEAM.revives=0;TEAM.bossKills=0;
  if(net.role!=="client"){for(const p of players){if(p&&p!==P){p.hp=p.maxHp=100;p.down=false;p.kills=0;p.score=0;p.reviveT=0;p.pend=0;const s=SPAWN[p.id];p.x=p.tx=s[0];p.y=p.ty=s[1];}}}
  Object.assign(WAVE,{n:0,hp:BASE_HP,bossesDone:0,left:0,respawnT:0,round:0,actCD:0});
- if(net.role!=="client")buildCamps();else{camps=[];WAVE.total=0;}
- buildMinimap();hud();}
+ if(net.role!=="client")buildCamps();else{camps=[];campMap=new Map();WAVE.total=0;}
+ explClear();hud();}
 function hud(){$("sc").textContent="Score "+P.score;$("hptxt").textContent=(P.down?"DOWN ":"HP ")+Math.max(0,Math.ceil(P.hp))+" / "+P.maxHp;$("gr").textContent="Nades "+P.gren;$("fm").textContent=FM[fmode];
  $("am").textContent=P.reload>0?"RELOADING...":"Ammo "+P.mag+" · "+P.ammo+"/"+P.maxAmmo+" (mag "+P.magCap+")";
  $("ups").textContent="UPG H"+P.upH+" A"+P.upA+" D"+P.upD+" C"+P.upC+" · DMG "+P.damage;
  if(net.role!=="client"){WAVE.left=enemies.length;WAVE.total=camps.length;}
- $("wv").textContent="Camps "+WAVE.n+"/"+WAVE.total+" · Hostiles "+WAVE.left;
+ $("wv").textContent="Camps cleared "+WAVE.n+" · Hostiles "+WAVE.left;
  $("rvv").textContent=net.role==="solo"?"":"Revives "+TEAM.revives+" (boss "+(TEAM.bossKills%REVIVE_EVERY)+"/"+REVIVE_EVERY+")";
  for(const [id,need,name] of [["ubB",UNLOCK_BURST,"BURST"],["ubA",UNLOCK_AUTO,"AUTO"]]){const b=$(id),done=P.kills>=need;
   b.classList.toggle("done",done);b.children[0].style.width=Math.min(100,P.kills/need*100)+"%";
@@ -381,7 +451,7 @@ function getWallDistance(dx,dy,ox,oy){if(ox===undefined){ox=P.x;oy=P.y;}
  let sx,sy,sdx,sdy;if(dx<0){sx=-1;sdx=(ox-mx)*ddx}else{sx=1;sdx=(mx+1-ox)*ddx}
  if(dy<0){sy=-1;sdy=(oy-my)*ddy}else{sy=1;sdy=(my+1-oy)*ddy}
  let side=0;for(let i=0;i<180;i++){if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}
-  if(mx<0||my<0||mx>=MW||my>=MH||map[my*MW+mx])break;}
+  if(tl(mx,my))break;}
  return side===0?sdx-ddx:sdy-ddy;}
 // Host-side hit scan for any player (pid 0 = host).
 function fb(pid,m){if(!pid)localFb(m);else sendTo(pid,Object.assign({t:"ev"},m));}
@@ -577,13 +647,15 @@ function applyUpgrade(u){if(u.t==="uh"){P.upH++;sfx("health");}
 function applyLootLocal(t){if(t==="a"){P.ammo=Math.min(P.maxAmmo,P.ammo+12);sfx("ammo");}else if(t==="g"){P.gren=Math.min(MAXG,P.gren+1);sfx("ammo");}else sfx("health");hud();}
 function giveLoot(pl,t){if(t==="h")pl.hp=Math.min(pl.maxHp,pl.hp+30);if(pl===P)applyLootLocal(t);else sendTo(pl.id,{t:"ev",k:"loot",kind:t});}
 function giveUpgrade(pl,u){if(u.t==="uh"){pl.maxHp+=25;pl.hp=Math.min(pl.maxHp,pl.hp+25);}if(pl===P)applyUpgrade(u);else sendTo(pl.id,{t:"ev",k:"upg",kind:u.t});}
+const PB_N=30000,pbPrev=new Int32Array(PB_N),pbQ=new Int32Array(PB_N);
 function findEnemyPath(sx,sy,gx,gy){
- const start=(sy|0)*MW+(sx|0),goal=(gy|0)*MW+(gx|0);if(start===goal)return [];
- const prev=new Int16Array(MW*MH);prev.fill(-2);const q=new Int16Array(MW*MH);let head=0,tail=0;q[tail++]=start;prev[start]=-1;
- const dirs=[1,-1,MW,-MW];
- while(head<tail){const cur=q[head++];if(cur===goal)break;const cx=cur%MW,cy=(cur/MW)|0;
-  for(const d of dirs){const ni=cur+d,nx=ni%MW,ny=(ni/MW)|0;if(nx<0||nx>=MW||ny<0||ny>=MH||((d===1||d===-1)&&ny!==cy)||prev[ni]!==-2||map[ni]!==0)continue;prev[ni]=cur;q[tail++]=ni;}}
- if(prev[goal]===-2)return null;const path=[];for(let at=goal;at!==start&&at>=0;at=prev[at])path.push({x:at%MW+0.5,y:((at/MW)|0)+0.5});path.reverse();return path;
+ const ax=sx|0,ay=sy|0,bx=gx|0,by=gy|0;if(ax===bx&&ay===by)return [];
+ const x0=Math.min(ax,bx)-12,y0=Math.min(ay,by)-12,w=Math.abs(ax-bx)+25,h=Math.abs(ay-by)+25;if(w*h>PB_N)return null;
+ pbPrev.fill(-2,0,w*h);let head=0,tail=0;const st=(ay-y0)*w+(ax-x0),goal=(by-y0)*w+(bx-x0);pbQ[tail++]=st;pbPrev[st]=-1;
+ while(head<tail){const cur=pbQ[head++];if(cur===goal)break;const cx=cur%w,cy=(cur/w)|0;
+  for(let d=0;d<4;d++){const nx=cx+(d===0?1:d===1?-1:0),ny=cy+(d===2?1:d===3?-1:0);if(nx<0||ny<0||nx>=w||ny>=h)continue;
+   const ni=ny*w+nx;if(pbPrev[ni]!==-2||tl(nx+x0,ny+y0)!==0)continue;pbPrev[ni]=cur;pbQ[tail++]=ni;}}
+ if(pbPrev[goal]===-2)return null;const path=[];for(let at=goal;at!==st&&at>=0;at=pbPrev[at])path.push({x:at%w+x0+0.5,y:((at/w)|0)+y0+0.5});path.reverse();return path;
 }
 function enemyCanMove(e,x,y){const r=0.19;return !solid(x-r,y-r)&&!solid(x+r,y-r)&&!solid(x-r,y+r)&&!solid(x+r,y+r);}
 function clearLine(x0,y0,x1,y1,pad){
@@ -659,7 +731,7 @@ function buildSnap(now){
  const en=enemies.map(e=>({i:e.id,x:r2(e.x),y:r2(e.y),hp:Math.ceil(e.hp),mh:e.maxHp,ty:e.boss?2:e.thrower?1:0,f:now-e.flash<120?1:0,sh:e.shield?[r2(e.shield.ax),r2(e.shield.ay),r2(e.shield.bx),r2(e.shield.by),r2(Math.max(0,e.shLife))]:0}));
  const nd=nades.map(g=>g.blast!==undefined?{x:r2(g.x),y:r2(g.y),z:r2(g.z),b:Math.round(now-g.blast)}:{x:r2(g.x),y:r2(g.y),z:r2(g.z),f:r2(g.fuse),t:g.t,h:g.hostile?1:0});
  return{t:"snap",p:pl,e:en,n:nd,l:loot.map(o=>({x:r2(o.x),y:r2(o.y),t:o.t})),u:upgrades.map(o=>({x:r2(o.x),y:r2(o.y),t:o.t})),
-  w:{n:WAVE.n,t:camps.length,q:enemies.length},c:camps.map(c=>[r2(c.x),r2(c.y),c.state]),tm:{r:TEAM.revives,bk:TEAM.bossKills}};}
+  w:{n:WAVE.n,t:camps.length,q:enemies.length},c:camps.filter(c=>c.state===1||(c.state===2&&players.some(q=>q&&Math.abs(q.x-c.x)<100&&Math.abs(q.y-c.y)<100))).map(c=>[c.key,c.state]),tm:{r:TEAM.revives,bk:TEAM.bossKills}};}
 // ===== CLIENT =====
 function applySnap(m){
  const seen={};
@@ -680,7 +752,7 @@ function applySnap(m){
  const nowp=performance.now();
  nades=m.n.map(g=>g.b!==undefined?{x:g.x,y:g.y,z:g.z,blast:nowp-g.b,t:"x"}:{x:g.x,y:g.y,z:g.z,fuse:g.f,t:g.t,hostile:!!g.h});
  loot=m.l;upgrades=m.u;
- WAVE.n=m.w.n;WAVE.total=m.w.t;WAVE.left=m.w.q;camps=m.c.map(a=>({x:a[0],y:a[1],state:a[2]}));
+ WAVE.n=m.w.n;WAVE.total=m.w.t;WAVE.left=m.w.q;{const live=new Set();for(const a of m.c){live.add(a[0]);const c=campMap.get(a[0]);if(c)c.state=a[1];}for(const c of camps)if(c.state===1&&!live.has(c.key))c.state=0;}
  TEAM.revives=m.tm.r;TEAM.bossKills=m.tm.bk;
  hud();}
 function clientUpdate(dt){
@@ -743,26 +815,74 @@ function joinRoom(){
 // ===== MAIN UPDATE =====
 function update(dt,now){
  const cl=net.role==="client";
+ markExplored(P.x,P.y);discT-=dt;if(discT<=0){discT=0.5;for(const q of players)if(q&&!q.down)discoverCamps(q.x,q.y,90);}
  let fx=joy.x,fy=-joy.y;
  if(keys.KeyW)fy+=1;if(keys.KeyS)fy-=1;if(keys.KeyD)fx+=1;if(keys.KeyA)fx-=1;
  P.bloom=Math.max(0,P.bloom-dt*1.5);
  if(!cl){updateNades(dt,now);if(!running)return;}
- if(P.down){trigger=false;burstLeft=0;aiming=false;fx=0;fy=0;}
+ if(P.down||mapOpen){trigger=false;burstLeft=0;aiming=false;fx=0;fy=0;}
  dashUpdate(dt);fireUpdate(dt);
  if(aiming&&!wasAim)sfx("ads");wasAim=aiming;
  if(aiming)P.aim=Math.min(1,P.aim+dt/1.5);else P.aim=Math.max(0,P.aim-dt/0.4);
  if(!P.down)move(dt,fx,fy,(keys.ShiftLeft||keys.ShiftRight)&&!aiming);
  const mv=Math.hypot(fx,fy)>0.15;moveAmt+=((mv?1:0)-moveAmt)*Math.min(1,dt*8);bobT+=dt*moveAmt*((keys.ShiftLeft||keys.ShiftRight)&&!aiming?14:9);
  if(mv){stepT-=dt*((keys.ShiftLeft||keys.ShiftRight)&&!aiming?1.8:1);if(stepT<=0){stepT=0.38;sfx("step");}}else stepT=0;
- if(keys.ArrowUp)P.pitch=Math.min(0.4,P.pitch+1.2*dt);if(keys.ArrowDown)P.pitch=Math.max(-0.4,P.pitch-1.2*dt);
- if(keys.ArrowLeft)P.a-=2.5*dt;if(keys.ArrowRight)P.a+=2.5*dt;
+ if(!mapOpen){if(keys.ArrowUp)P.pitch=Math.min(0.4,P.pitch+1.2*dt);if(keys.ArrowDown)P.pitch=Math.max(-0.4,P.pitch-1.2*dt);
+ if(keys.ArrowLeft)P.a-=2.5*dt;if(keys.ArrowRight)P.a+=2.5*dt;}
  if(P.reload>0){P.reload-=dt;if(P.reload<=0){P.reload=0;const t=Math.min(P.magCap-P.mag,P.ammo);P.mag+=t;P.ammo-=t;sfx("reloaded");hud();}}else if(P.mag<=0&&P.ammo>0&&!P.down)startReload();
  if(cl)clientUpdate(dt);else hostUpdate(dt,now);}
 function startReload(){if(P.down||P.reload>0||P.mag>=P.magCap||P.ammo<=0)return;P.reload=1.5;sfx("reload");hud();}
-function endGame(txt){over=true;running=false;sfx("gameover");if(document.pointerLockElement)document.exitPointerLock();
+function endGame(txt){hideMap();over=true;running=false;sfx("gameover");if(document.pointerLockElement)document.exitPointerLock();
  $("final").textContent=txt||("Score: "+P.score+"  ·  Camps "+WAVE.n+"  ·  Kills "+P.kills);
  $("again").style.display=net.role==="client"?"none":"";
  $("down").style.display="none";$("gameOver").classList.remove("hidden");}
+function drawMini(dirX,dirY){const ox=Math.floor(P.x)-33,oy=Math.floor(P.y)-33;
+ for(let y=0;y<MMT;y++)for(let x=0;x<MMT;x++)mmD[y*MMT+x]=tileCol(ox+x,oy+y);
+ mmo.putImageData(mmImg,0,0);mctx.clearRect(0,0,160,160);mctx.imageSmoothingEnabled=false;
+ mctx.drawImage(mmOff,80-(P.x-ox)*MS,80-(P.y-oy)*MS,MMT*MS,MMT*MS);
+ const X=x=>80+(x-P.x)*MS,Y=y=>80+(y-P.y)*MS,vis=(x,y)=>Math.abs(x-P.x)<32&&Math.abs(y-P.y)<32;
+ for(const c of camps){if(!vis(c.x,c.y))continue;const s=c.state;mctx.strokeStyle=s===2?"#4d8":s===1?"#f44":"#e8a";mctx.lineWidth=1.5;mctx.strokeRect(X(c.x)-4,Y(c.y)-4,8,8);if(s===1){mctx.fillStyle="#f44";mctx.fillRect(X(c.x)-2,Y(c.y)-2,4,4);}}
+ mctx.lineWidth=1;
+ for(const e of enemies){if(!vis(e.x,e.y))continue;mctx.fillStyle=e.boss?"#c6f":e.thrower?"#f90":"#f33";const s=e.boss?7:4;mctx.fillRect(X(e.x)-s/2,Y(e.y)-s/2,s,s);
+  if(e.shield){mctx.strokeStyle="#6df";mctx.lineWidth=2;mctx.beginPath();mctx.moveTo(X(e.shield.ax),Y(e.shield.ay));mctx.lineTo(X(e.shield.bx),Y(e.shield.by));mctx.stroke();mctx.lineWidth=1;}}
+ for(const g of nades){if(g.hostile&&vis(g.x,g.y)){mctx.fillStyle="#f22";mctx.fillRect(X(g.x)-2,Y(g.y)-2,4,4);}}
+ for(const l of loot){if(!vis(l.x,l.y))continue;mctx.fillStyle=l.t==="a"?"#fc3":l.t==="g"?"#6f6":"#fff";mctx.fillRect(X(l.x)-1.5,Y(l.y)-1.5,3,3);}
+ for(const u of upgrades){if(!vis(u.x,u.y))continue;mctx.fillStyle=u.t==="uh"?"#f44":u.t==="ua"?"#2df":u.t==="uc"?"#7e4":"#fa3";mctx.fillRect(X(u.x)-2,Y(u.y)-2,4,4);}
+ for(const q of players){if(!q||q===P||!vis(q.x,q.y))continue;mctx.fillStyle=q.down?"#777":PCOL[q.id%4];mctx.fillRect(X(q.x)-2.5,Y(q.y)-2.5,5,5);}
+ mctx.fillStyle=P.down?"#777":"#0f8";mctx.fillRect(78,78,4,4);mctx.strokeStyle="#0f8";mctx.beginPath();mctx.moveTo(80,80);mctx.lineTo(80+dirX*9,80+dirY*9);mctx.stroke();}
+// ===== WORLD MAP (M) =====
+const bmEl=document.getElementById("bm"),bmc=bmEl.getContext("2d"),bmOff=document.createElement("canvas"),MV={cx:0,cy:0,bs:4,sig:"",img:null,d32:null,tw:0,th:0};
+function sizeBigMap(){bmEl.width=innerWidth;bmEl.height=innerHeight;MV.sig="";}
+function showMapEl(v){document.getElementById("bigmap").classList.toggle("hidden",!v);}
+function openMap(){if(mapOpen)return;mapOpen=true;trigger=false;burstLeft=0;aiming=false;$("aim").classList.remove("on");MV.cx=P.x;MV.cy=P.y;sizeBigMap();showMapEl(true);if(document.pointerLockElement)document.exitPointerLock();}
+function hideMap(){mapOpen=false;showMapEl(false);}
+function closeMap(){if(!mapOpen)return;hideMap();if(running&&!over&&!isTouch&&view.requestPointerLock)view.requestPointerLock();}
+function mapZoom(f){MV.bs=clamp(MV.bs*f,1.5,16);MV.sig="";}
+function mapKey(e){const c=e.code;if(c==="Escape")closeMap();else if(c==="Equal"||c==="NumpadAdd")mapZoom(1.25);else if(c==="Minus"||c==="NumpadSubtract")mapZoom(0.8);else if(c==="KeyF"){MV.cx=P.x;MV.cy=P.y;}
+ if(c.startsWith("Arrow")||c==="Space")e.preventDefault();}
+function bigMapFrame(dt){
+ const sp=320/MV.bs*dt;if(keys.ArrowLeft||keys.KeyA)MV.cx-=sp;if(keys.ArrowRight||keys.KeyD)MV.cx+=sp;if(keys.ArrowUp||keys.KeyW)MV.cy-=sp;if(keys.ArrowDown||keys.KeyS)MV.cy+=sp;
+ MV.cx=clamp(MV.cx,0,WMAX);MV.cy=clamp(MV.cy,0,WMAX);
+ const w=bmEl.width,h=bmEl.height,bs=MV.bs,tw=Math.ceil(w/bs)+2,th=Math.ceil(h/bs)+2,tx0=Math.floor(MV.cx-tw/2),ty0=Math.floor(MV.cy-th/2);
+ const sig=tx0+","+ty0+","+tw+","+th+","+explVer;
+ if(sig!==MV.sig){MV.sig=sig;if(bmOff.width!==tw||bmOff.height!==th){bmOff.width=tw;bmOff.height=th;MV.img=bmOff.getContext("2d").createImageData(tw,th);MV.d32=new Uint32Array(MV.img.data.buffer);}
+  const d=MV.d32;for(let y=0;y<th;y++)for(let x=0;x<tw;x++){const wx=tx0+x,wy=ty0+y;d[y*tw+x]=isExpl(wx,wy)?tileCol(wx,wy):((wx+wy)&1?UNX:pack(14,17,26));}
+  bmOff.getContext("2d").putImageData(MV.img,0,0);}
+ bmc.fillStyle="#05070c";bmc.fillRect(0,0,w,h);bmc.imageSmoothingEnabled=false;
+ const px=x=>(x-MV.cx)*bs+w/2,py=y=>(y-MV.cy)*bs+h/2;
+ bmc.drawImage(bmOff,px(tx0),py(ty0),tw*bs,th*bs);
+ for(const c of camps){if(!isExpl(c.x|0,c.y|0))continue;const s=c.state;bmc.strokeStyle=s===2?"#4d8":s===1?"#f44":"#e8a";bmc.lineWidth=2;const r=Math.max(5,bs*2.2);bmc.strokeRect(px(c.x)-r,py(c.y)-r,r*2,r*2);}
+ for(const q of players){if(!q||q===P)continue;bmc.fillStyle=q.down?"#777":PCOL[q.id%4];bmc.fillRect(px(q.x)-4,py(q.y)-4,8,8);}
+ const ex=px(P.x),ey=py(P.y);bmc.save();bmc.translate(ex,ey);bmc.rotate(P.a);bmc.fillStyle="#0f8";bmc.strokeStyle="#000";bmc.lineWidth=2;bmc.beginPath();bmc.moveTo(10,0);bmc.lineTo(-7,-6);bmc.lineTo(-4,0);bmc.lineTo(-7,6);bmc.closePath();bmc.fill();bmc.stroke();bmc.restore();
+ bmc.fillStyle="#fffc";bmc.font="bold 15px system-ui";bmc.textAlign="left";bmc.fillText("WORLD MAP"+(coopLive()?"  (co-op: game keeps running)":"  (paused)"),16,28);
+ bmc.font="13px system-ui";bmc.fillText("Centre "+Math.round(MV.cx-ORG)+", "+Math.round(MV.cy-ORG)+"   ·   You "+Math.round(P.x-ORG)+", "+Math.round(P.y-ORG)+"   ·   N is up",16,48);
+ bmc.fillText("Arrows / drag: pan   +/- or wheel: zoom   F: centre on you   M / Esc: close",16,h-16);}
+let bmDrag=null;
+bmEl.addEventListener("pointerdown",e=>{bmDrag={x:e.clientX,y:e.clientY};bmEl.setPointerCapture(e.pointerId);});
+bmEl.addEventListener("pointermove",e=>{if(!bmDrag)return;MV.cx-=(e.clientX-bmDrag.x)/MV.bs;MV.cy-=(e.clientY-bmDrag.y)/MV.bs;bmDrag.x=e.clientX;bmDrag.y=e.clientY;});
+bmEl.addEventListener("pointerup",()=>{bmDrag=null;});bmEl.addEventListener("pointercancel",()=>{bmDrag=null;});
+bmEl.addEventListener("wheel",e=>{e.preventDefault();mapZoom(e.deltaY<0?1.15:0.87);},{passive:false});
+addEventListener("resize",()=>{if(mapOpen)sizeBigMap();});
 function render(now){
  const curPL=PL/(1+0.6*P.aim)*(1+0.3*Math.max(0,dashT)/0.2);focal=(RW/2)/curPL;const dirX=Math.cos(P.a),dirY=Math.sin(P.a),plX=-dirY*curPL,plY=dirX*curPL,W=RW,H=RH,half=H>>1;
  const shift=Math.round(P.pitch*H),hz=half+shift;
@@ -771,7 +891,7 @@ function render(now){
   for(let y=0;y<=ye;y++){let sv=y-hz+SKYBASE;if(sv<0)sv=0;px32[y*W+x]=skyTex[sv*SKYW+su];}}
  for(let y=Math.max(hz+1,0);y<H;y++){const pd=focal/(2*(y-hz)),kv=Math.exp(-pd*FOGK)*0.9,fr=FOGR*(1-kv),fg=FOGG*(1-kv),fb=FOGB*(1-kv),row=y*W;
   for(let x=0;x<W;x++){const fx=P.x+rdxA[x]*pd,fy=P.y+rdyA[x]*pd,ix=fx|0,iy=fy|0;
-   const ft=(ix>=0&&iy>=0&&ix<MW&&iy<MH)?ftype[iy*MW+ix]:0,c=floorTex[ft][(((fy*32)&63)<<6)+((fx*32)&63)];
+   const ft=fl(ix,iy),c=floorTex[ft][(((fy*32)&63)<<6)+((fx*32)&63)];
    px32[row+x]=(255<<24)|((((c>>16&255)*kv+fb)|0)<<16)|((((c>>8&255)*kv+fg)|0)<<8)|(((c&255)*kv+fr)|0);}}
  for(let x=0;x<W;x++){const cx=2*x/W-1,rdx=dirX+plX*cx,rdy=dirY+plY*cx;
   let mx=P.x|0,my=P.y|0;const ddx=Math.abs(1/(rdx||1e-9)),ddy=Math.abs(1/(rdy||1e-9));let sx,sy,sdx,sdy;
@@ -779,14 +899,14 @@ function render(now){
   if(rdy<0){sy=-1;sdy=(P.y-my)*ddy}else{sy=1;sdy=(my+1-P.y)*ddy}
   let side=0,tile=1;
   for(let i=0;i<180;i++){if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}
-   if(mx<0||my<0||mx>=MW||my>=MH){tile=1;break}tile=map[my*MW+mx];if(tile)break;}
-  const pd=Math.max(0.05,side===0?sdx-ddx:sdy-ddy);zbuf[x]=pd;
+   tile=tl(mx,my);if(tile)break;}
+  const wh=tile?gH*0.05:0,pd=Math.max(0.05,side===0?sdx-ddx:sdy-ddy);zbuf[x]=pd;
   let wxx=side===0?P.y+pd*rdy:P.x+pd*rdx;wxx-=Math.floor(wxx);
   let tx=(wxx*T)|0;if((side===0&&rdx>0)||(side===1&&rdy<0))tx=T-1-tx;
-  const lh=focal/pd;let y0=Math.floor(hz-lh/2),y1=Math.floor(hz+lh/2);
-  const tex=texs[tile]||texRuin,step=T/lh;let tp=0;if(y0<0){tp=-y0*step;y0=0;}if(y1>=H)y1=H-1;
+  const lh=focal/pd,yB=Math.floor(hz+lh/2);let y0=Math.floor(yB-lh*wh),y1=yB;
+  const tex=texs[tile]||texRuin,step=T/lh;if(y0<0)y0=0;if(y1>=H)y1=H-1;
   const kv=Math.exp(-pd*FOGK),sh=kv*0.92*(side?0.8:1),fr=FOGR*(1-kv),fg=FOGG*(1-kv),fb=FOGB*(1-kv);
-  for(let y=y0;y<=y1;y++){const c=tex[((tp&63)<<6)+tx];tp+=step;
+  for(let y=y0;y<=y1;y++){const c=tex[(((63-(((yB-y)*step)|0))&63)<<6)+tx];
    px32[y*W+x]=(255<<24)|((((c>>16&255)*sh+fb)|0)<<16)|((((c>>8&255)*sh+fg)|0)<<8)|(((c&255)*sh+fr)|0);}}
  sorted.length=0;for(const e of enemies){e.d2=(e.x-P.x)**2+(e.y-P.y)**2;sorted.push(e);}
  for(const e of loot){e.d2=(e.x-P.x)**2+(e.y-P.y)**2;sorted.push(e);}
@@ -830,17 +950,7 @@ function render(now){
   vctx.lineWidth=4;vctx.strokeStyle="#000";const lbl=p.name+(p.down?" (DOWN)":"");vctx.strokeText(lbl,px,py);vctx.fillStyle=PCOL[p.id%4];vctx.fillText(lbl,px,py);}
  drawWeaponView(now);
  const hmEl=$("hitm");hmEl.style.opacity=Math.max(0,1-(now-hitMk.t)/220);hmEl.style.setProperty("--c",hitMk.k?"#f33":"#fff");
- mctx.clearRect(0,0,160,160);mctx.drawImage(mmCache,0,0);
- for(const c of camps){const s=c.state;mctx.strokeStyle=s===2?"#4d8":s===1?"#f44":"#e8a";mctx.lineWidth=1.5;mctx.strokeRect(c.x*MS-4,c.y*MS-4,8,8);if(s===1){mctx.fillStyle="#f44";mctx.fillRect(c.x*MS-2,c.y*MS-2,4,4);}}
- mctx.lineWidth=1;
- for(const e of enemies){mctx.fillStyle=e.boss?"#c6f":e.thrower?"#f90":"#f33";const s=e.boss?7:4;mctx.fillRect(e.x*MS-s/2,e.y*MS-s/2,s,s);
-  if(e.shield){mctx.strokeStyle="#6df";mctx.lineWidth=2;mctx.beginPath();mctx.moveTo(e.shield.ax*MS,e.shield.ay*MS);mctx.lineTo(e.shield.bx*MS,e.shield.by*MS);mctx.stroke();mctx.lineWidth=1;}}
- for(const g of nades){if(g.hostile){mctx.fillStyle="#f22";mctx.fillRect(g.x*MS-2,g.y*MS-2,4,4);}}
- for(const l of loot){mctx.fillStyle=l.t==="a"?"#fc3":l.t==="g"?"#6f6":"#fff";mctx.fillRect(l.x*MS-1.5,l.y*MS-1.5,3,3);}
- for(const u of upgrades){mctx.fillStyle=u.t==="uh"?"#f44":u.t==="ua"?"#2df":u.t==="uc"?"#7e4":"#fa3";mctx.fillRect(u.x*MS-2,u.y*MS-2,4,4);}
- for(const p of players){if(!p||p===P)continue;mctx.fillStyle=p.down?"#777":PCOL[p.id%4];mctx.fillRect(p.x*MS-2.5,p.y*MS-2.5,5,5);}
- mctx.fillStyle=P.down?"#777":"#0f8";mctx.fillRect(P.x*MS-2,P.y*MS-2,4,4);
- mctx.strokeStyle="#0f8";mctx.beginPath();mctx.moveTo(P.x*MS,P.y*MS);mctx.lineTo(P.x*MS+dirX*8,P.y*MS+dirY*8);mctx.stroke();
+ drawMini(dirX,dirY);
  const dR=Math.min(0.1,Math.max(0,(now-lastRT)/1000));lastRT=now;hpS+=(P.hp-hpS)*Math.min(1,dR*8);hpG+=(P.hp-hpG)*Math.min(1,dR*2);
  const hf=$("hpfill");hf.style.width=Math.max(0,hpS/P.maxHp*100)+"%";hf.style.background=hpS/P.maxHp>0.5?"#3d6":hpS/P.maxHp>0.25?"#fc3":"#f43";$("hpghost").style.width=Math.max(0,Math.max(hpG,hpS)/P.maxHp*100)+"%";
  crossEl.style.setProperty("--g",(2+Math.tan(curSpread())*(innerWidth/2)/curPL).toFixed(1)+"px");crossEl.style.opacity=Math.max(0,1-P.aim/0.3);
@@ -857,12 +967,13 @@ function render(now){
  let bc=null,bd2=1e9;for(const c of camps){if(c.state===2)continue;const d=(c.x-P.x)**2+(c.y-P.y)**2;if(d<bd2){bd2=d;bc=c;}}
  if(bc){const da=Math.atan2(bc.y-P.y,bc.x-P.x)-P.a,ai=((Math.round(da/(Math.PI/4))%8)+8)%8;$("cmp").textContent="Camp "+"↑↗→↘↓↙←↖"[ai]+" "+Math.round(Math.sqrt(bd2))+"m";}else $("cmp").textContent="";
  $("banner").style.opacity=clamp((bannerUntil-now)/600,0,1);}
-function loop(now){if(!running)return;let dt=(now-last)/1000;last=now;if(dt>0.1)dt=0.1;update(dt,now);if(running)render(now);raf=requestAnimationFrame(loop);}
+function loop(now){if(!running)return;let dt=(now-last)/1000;last=now;if(dt>0.1)dt=0.1;
+ if(mapOpen){if(coopLive())update(dt,now);if(running)bigMapFrame(dt);}else{update(dt,now);if(running)render(now);}raf=requestAnimationFrame(loop);}
 function run(){if(running||over)return;running=true;last=performance.now();raf=requestAnimationFrame(loop);}
 function pause(){if(!running)return;trigger=false;burstLeft=0;aiming=false;
  if(coopLive()){if(!over)$("overlay").classList.remove("hidden");return;}
  running=false;if(actx)actx.suspend();cancelAnimationFrame(raf);if(!over)$("overlay").classList.remove("hidden");}
-function begin(){audioResume();$("overlay").classList.add("hidden");if(net.role!=="client"&&!over&&!started){reset();started=true;}
+function begin(){hideMap();audioResume();$("overlay").classList.add("hidden");if(net.role!=="client"&&!over&&!started){reset();started=true;}
  if(net.role==="host")bcast({t:"go"});run();
  if(!isTouch&&view.requestPointerLock)view.requestPointerLock();}
 const isTouch=("ontouchstart" in window)||navigator.maxTouchPoints>0;
@@ -874,13 +985,15 @@ view.addEventListener("click",()=>{if(running&&!isTouch&&!document.pointerLockEl
 $("again").addEventListener("click",()=>{if(net.role==="client")return;$("gameOver").classList.add("hidden");over=false;audioResume();reset();if(net.role==="host")bcast({t:"restart"});$("overlay").classList.add("hidden");run();
  if(!isTouch&&view.requestPointerLock)view.requestPointerLock();});
 addEventListener("keydown",e=>{if(e.target&&e.target.tagName==="INPUT")return;
- keys[e.code]=true;if(e.code==="KeyR"&&running)startReload();if(e.code==="KeyG")throwGrenade();if(!e.repeat){if(e.code==="KeyC")startDash();if(e.code==="KeyV")cycleMode();}
+ keys[e.code]=true;
+ if(e.code==="KeyM"){if(!e.repeat){if(mapOpen)closeMap();else if(running&&!over)openMap();}e.preventDefault();return;}
+ if(mapOpen){mapKey(e);return;}if(e.code==="KeyR"&&running)startReload();if(e.code==="KeyG")throwGrenade();if(!e.repeat){if(e.code==="KeyC")startDash();if(e.code==="KeyV")cycleMode();}
  if((e.code==="Enter"||e.code==="NumpadEnter")&&over&&net.role!=="client"&&!$("gameOver").classList.contains("hidden")){e.preventDefault();$("again").click();return;}
  if(e.code==="KeyE"&&running&&!P.down)aiming=true;if(e.code==="Space"){if(!e.repeat)pressTrigger();e.preventDefault();}});
 addEventListener("keyup",e=>{keys[e.code]=false;if(e.code==="KeyE")aiming=false;if(e.code==="Space")releaseTrigger();});
 addEventListener("blur",()=>{for(const k in keys)keys[k]=false;pause();});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)pause();});
-document.addEventListener("pointerlockchange",()=>{if(!document.pointerLockElement&&!isTouch)pause();});
+document.addEventListener("pointerlockchange",()=>{if(!document.pointerLockElement&&!isTouch&&!mapOpen)pause();});
 document.addEventListener("mousemove",e=>{if(document.pointerLockElement===view){P.a+=e.movementX*0.0025*S.sens;P.pitch=clamp(P.pitch-e.movementY*0.0012*S.sens,-0.4,0.4);}});
 view.addEventListener("mousedown",e=>{if(!running)return;if(e.button===0)pressTrigger();else if(e.button===2&&!P.down)aiming=true;});
 view.addEventListener("mouseup",e=>{if(e.button===2)aiming=false;if(e.button===0)releaseTrigger();});
@@ -906,6 +1019,8 @@ $("fire").addEventListener("touchstart",e=>{e.preventDefault();pressTrigger();},
 $("fire").addEventListener("touchend",releaseTrigger);$("fire").addEventListener("touchcancel",releaseTrigger);
 $("dash").addEventListener("touchstart",e=>{e.preventDefault();startDash();},{passive:false});
 $("mode").addEventListener("touchstart",e=>{e.preventDefault();cycleMode();},{passive:false});
+$("mapb").addEventListener("touchstart",e=>{e.preventDefault();if(mapOpen)closeMap();else if(running&&!over)openMap();},{passive:false});
+$("bmclose").addEventListener("click",closeMap);$("bmz1").addEventListener("click",()=>mapZoom(1.3));$("bmz2").addEventListener("click",()=>mapZoom(0.77));$("bmc").addEventListener("click",()=>{MV.cx=P.x;MV.cy=P.y;});
 const SET=[["fov",v=>Math.round(v)+"°"],["sens",v=>(+v).toFixed(2)+"x"],["ui",v=>Math.round(v*100)+"%"],["music",v=>Math.round(v*100)+"%"],["sfx",v=>Math.round(v*100)+"%"]];
 function applySettings(){PL=Math.tan(S.fov*Math.PI/360);focal=(RW/2)/PL;document.documentElement.style.setProperty("--ui",S.ui);applyVol();
  try{localStorage.setItem("raystrike",JSON.stringify(S));}catch(e){}}
