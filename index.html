@@ -73,7 +73,7 @@ small{opacity:.75}
 <div id="touch"><div id="joystick"><div id="knob"></div></div><div id="dash" class="tb">DASH</div><div id="mode" class="tb">MODE</div><div id="nade" class="tb">NADE</div><div id="rel" class="tb">RELOAD</div><div id="aim" class="tb">AIM</div><div id="fire" class="tb">FIRE</div><div id="mapb" class="tb">MAP</div></div>
 <div id="bigmap" class="hidden"><canvas id="bm"></canvas><div id="bmtools"><button id="bmz1">+</button><button id="bmz2">-</button><button id="bmc">CENTRE</button><button id="bmclose">CLOSE</button></div></div>
 <div id="overlay"><h1>RAYSTRIKE: DEAD CITY</h1>
-<small>Desktop: WASD move, mouse look, left-click shoot, hold right-click or E to aim, Shift sprint, R reload, G grenade, C dash, V fire mode, M world map (arrows or drag to pan)<br>Touch: joystick left, drag screen to look, AIM toggle, NADE, DASH, MODE, RELOAD + FIRE<br>Red = +25 max HP · Cyan = +3 magazine · Orange = +10 damage · Green = +5 max ammo (stackable, per player)<br>Zombie camps are scattered across the ruined city: 1 in 3 has a boss, and every camp cleared counts as a wave. Follow the camp arrow in the HUD.<br>Kill 10 enemies to unlock BURST, 30 for AUTO (each player's own kills).<br>Co-op: up to 4 players. Every 5th boss kill earns a team revive; stand next to a downed teammate to revive them.</small>
+<small>Desktop: WASD move, mouse look, left-click shoot, hold right-click or E to aim, Shift sprint, R reload, hold G to show the grenade arc and release to throw, C dash, V fire mode, M world map (arrows or drag to pan)<br>Touch: joystick left, drag screen to look, AIM toggle, NADE, DASH, MODE, RELOAD + FIRE<br>Red = +25 max HP · Cyan = +3 magazine · Orange = +10 damage · Green = +5 max ammo (stackable, per player)<br>Zombie camps are scattered across the ruined city: 1 in 3 has a boss, and every camp cleared counts as a wave. Follow the camp arrow in the HUD.<br>Kill 10 enemies to unlock BURST, 30 for AUTO (each player's own kills).<br>Co-op: up to 4 players. Every 5th boss kill earns a team revive; stand next to a downed teammate to revive them.</small>
 <div class="btns"><button id="start">PLAY</button><button id="hostBtn">HOST CO-OP</button></div>
 <div class="btns"><input id="code" placeholder="CODE" maxlength="4" autocomplete="off"><button id="joinBtn">JOIN</button></div>
 <div id="netmsg"></div>
@@ -445,19 +445,23 @@ function hud(){$("sc").textContent="Score "+P.score;$("hptxt").textContent=(P.do
  for(const [id,need,name] of [["ubB",UNLOCK_BURST,"BURST"],["ubA",UNLOCK_AUTO,"AUTO"]]){const b=$(id),done=P.kills>=need;
   b.classList.toggle("done",done);b.children[0].style.width=Math.min(100,P.kills/need*100)+"%";
   b.children[1].textContent=done?name+" UNLOCKED":name+" "+P.kills+"/"+need;}}
-function getWallDistance(dx,dy,ox,oy){if(ox===undefined){ox=P.x;oy=P.y;}
+function getWallDistance(dx,dy,ox,oy,ta){if(ox===undefined){ox=P.x;oy=P.y;}
  let mx=ox|0,my=oy|0;const ddx=Math.abs(1/(dx||1e-9)),ddy=Math.abs(1/(dy||1e-9));
  let sx,sy,sdx,sdy;if(dx<0){sx=-1;sdx=(ox-mx)*ddx}else{sx=1;sdx=(mx+1-ox)*ddx}
  if(dy<0){sy=-1;sdy=(oy-my)*ddy}else{sy=1;sdy=(my+1-oy)*ddy}
  let side=0;for(let i=0;i<180;i++){if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}
-  if(tl(mx,my))break;}
+  if(tl(mx,my)){if(ta===undefined)break;
+   const h=gH*0.05,tin=side===0?sdx-ddx:sdy-ddy,tout=Math.min(sdx,sdy);
+   if(0.5+ta*tin<h)break;
+   if(ta<0&&0.5+ta*tout<h)return Math.max(tin,(h-0.5)/ta);}}
  return side===0?sdx-ddx:sdy-ddy;}
+
 // Host-side hit scan for any player (pid 0 = host).
 function fb(pid,m){if(!pid)localFb(m);else sendTo(pid,Object.assign({t:"ev"},m));}
 function localFb(m){if(m.blk){addDmg(m.x,m.y,"BLOCKED","#7df");sfx("bounce");return;}
  sfx(m.dead?"die":"hit");hitMark(!!m.dead);addDmg(m.x,m.y,m.dmg,m.dead?"#ff5a4d":"#fff3a0");}
 function fireRay(pid,ox,oy,yaw,pa,dmg){
- const dx=Math.cos(yaw),dy=Math.sin(yaw),wd=getWallDistance(dx,dy,ox,oy);let best=null,bt=1e9;
+ const dx=Math.cos(yaw),dy=Math.sin(yaw),wd=getWallDistance(dx,dy,ox,oy,Math.tan(pa||0));let best=null,bt=1e9;
  for(const e of enemies){const sc=e.scale||1,ex=e.x-ox,ey=e.y-oy,t=ex*dx+ey*dy;if(t<=0||t>=wd||t>=bt)continue;
   if(Math.abs(ex*dy-ey*dx)<0.35*sc){const hh=Math.tan(pa||0)*t;if(hh>-0.5&&hh<0.45+0.4*(sc-1)){best=e;bt=t;}}}
  let ms=Infinity;for(const e of enemies){if(e.shield){const t=segT(ox,oy,dx,dy,e.shield);if(t<ms)ms=t;}}
@@ -537,8 +541,7 @@ function curSpread(){return MAXS*((1-P.aim)*(0.33+0.67*P.bloom)+P.aim*0.1*P.bloo
 function los(x0,y0,x1,y1){const n=Math.ceil(Math.hypot(x1-x0,y1-y0)*6);for(let i=1;i<n;i++){const t=i/n;if(solid(x0+(x1-x0)*t,y0+(y1-y0)*t))return false;}return true;}
 let lastThrow=0;
 function throwGrenade(){const now=performance.now();if(!running||P.down||P.gren<=0||now-lastThrow<600)return;lastThrow=now;P.gren--;sfx("throw");
- const dx=Math.cos(P.a),dy=Math.sin(P.a);let x=P.x+dx*0.4,y=P.y+dy*0.4;if(tileH(x,y)>0.5){x=P.x;y=P.y;}
- const g={x,y,z:0.5,vx:dx*7,vy:dy*7,vz:2.5+P.pitch*8,fuse:2,t:"g",owner:0};
+ const g=makeNade();
  if(net.role==="client"){if(net.hostConn&&net.hostConn.open)net.hostConn.send({t:"nade",x:g.x,y:g.y,vx:g.vx,vy:g.vy,vz:g.vz});}
  else nades.push(g);
  hud();}
@@ -551,16 +554,42 @@ function explode(x,y,now,hostile,hd,hr,owner,gz){const zt=Math.max(gz||0,0.35);s
   for(const p of players){if(!p||p.down)continue;const d=Math.hypot(p.x-x,p.y-y);if(d<hr&&losZ(x,y,p.x,p.y,zt))hurtPlayer(p,hd*(1-d/hr),now);}
  }
  hud();}
-function updateNades(dt,now){for(let i=nades.length-1;i>=0;i--){const g=nades[i];
- if(g.blast!==undefined){if(now-g.blast>450)nades.splice(i,1);continue;}
+function nadeStep(g,dt){let bounced=false;
  g.fuse-=dt;g.vz-=9*dt;g.z+=g.vz*dt;
  const gr=tileH(g.x,g.y);
- if(g.z<gr){g.z=gr;if(Math.abs(g.vz)>1.5)sfx("bounce");g.vz=-g.vz*0.45;g.vx*=0.7;g.vy*=0.7;}
+ if(g.z<gr){g.z=gr;if(Math.abs(g.vz)>1.5)bounced=true;g.vz=-g.vz*0.45;g.vx*=0.7;g.vy*=0.7;}
  const nx=g.x+g.vx*dt,ny=g.y+g.vy*dt;
  if(tileH(nx,g.y)>g.z+0.02)g.vx=-g.vx*0.5;else g.x=nx;
  if(tileH(g.x,ny)>g.z+0.02)g.vy=-g.vy*0.5;else g.y=ny;
  if(g.z<=gr+0.01){const f=Math.pow(0.05,dt);g.vx*=f;g.vy*=f;}
+ return bounced;}
+function updateNades(dt,now){for(let i=nades.length-1;i>=0;i--){const g=nades[i];
+ if(g.blast!==undefined){if(now-g.blast>450)nades.splice(i,1);continue;}
+ if(nadeStep(g,dt))sfx("bounce");
  if(g.fuse<=0){nades.splice(i,1);explode(g.x,g.y,now,g.hostile,g.dmg,g.rad,g.owner,g.z);}}}
+function makeNade(){const dx=Math.cos(P.a),dy=Math.sin(P.a);let x=P.x+dx*0.4,y=P.y+dy*0.4;if(tileH(x,y)>0.5){x=P.x;y=P.y;}
+ return{x,y,z:0.5,vx:dx*7,vy:dy*7,vz:2.5+P.pitch*8,fuse:2,t:"g",owner:0};}
+let nadeAim=false;
+function drawNadePath(inv,dirX,dirY,plX,plY,hz,W,H){
+ if(!nadeAim||P.down||P.gren<=0||mapOpen)return;
+ const g=makeNade(),pts=[];let t=0;
+ while(g.fuse>0&&t<2.05){nadeStep(g,0.04);t+=0.04;pts.push([g.x,g.y,g.z]);if(g.fuse<=0)break;}
+ const sc=view.width/W;let prev=null,k=0;
+ vctx.save();vctx.lineWidth=3;
+ for(const q of pts){k++;const dx=q[0]-P.x,dy=q[1]-P.y,tx=inv*(dirY*dx-dirX*dy),ty=inv*(-plY*dx+plX*dy);
+  if(ty<0.15){prev=null;continue;}
+  const sx=(W/2)*(1+tx/ty),sy=hz+focal/ty*(0.5-q[2]),col=Math.max(0,Math.min(W-1,sx|0)),hid=ty>=zbuf[col];
+  if(hid){prev=null;continue;}
+  const X=sx*sc,Y=sy*view.height/H;
+  if(prev){vctx.strokeStyle="rgba(120,255,160,"+(0.85-0.5*k/pts.length)+")";vctx.beginPath();vctx.moveTo(prev[0],prev[1]);vctx.lineTo(X,Y);vctx.stroke();}
+  prev=[X,Y];}
+ const e=pts[pts.length-1];
+ if(e){const dx=e[0]-P.x,dy=e[1]-P.y,tx=inv*(dirY*dx-dirX*dy),ty=inv*(-plY*dx+plX*dy);
+  if(ty>0.15){const sx=(W/2)*(1+tx/ty),col=Math.max(0,Math.min(W-1,sx|0));
+   if(ty<zbuf[col]){const gy=hz+focal/ty*0.5,X=sx*sc,Y=gy*view.height/H,r=Math.max(6,focal/ty*2.6*sc);
+    vctx.strokeStyle="rgba(255,90,70,0.9)";vctx.lineWidth=2;vctx.beginPath();vctx.ellipse(X,Y,r,r*0.28,0,0,6.283);vctx.stroke();
+    vctx.fillStyle="rgba(255,90,70,0.9)";vctx.beginPath();vctx.arc(X,Y,4,0,6.283);vctx.fill();}}}
+ vctx.restore();}
 
 let fmode=0,burstLeft=0,fireCD=0,trigger=false,modeT=-1e4,hitMk={t:-1e4,k:false},dmgNums=[],moveAmt=0,bobT=0,spin=0,dsK=-1,dashT=0,dashCD=0,dashDX=0,dashDY=1;
 const FM=["SINGLE","BURST","AUTO"],WLEN=[216,296,256];
@@ -855,7 +884,7 @@ function drawMini(dirX,dirY){const ox=Math.floor(P.x)-33,oy=Math.floor(P.y)-33;
 const bmEl=document.getElementById("bm"),bmc=bmEl.getContext("2d"),bmOff=document.createElement("canvas"),MV={cx:0,cy:0,bs:4,sig:"",img:null,d32:null};
 function sizeBigMap(){bmEl.width=innerWidth;bmEl.height=innerHeight;MV.sig="";}
 function showMapEl(v){document.getElementById("bigmap").classList.toggle("hidden",!v);}
-function openMap(){if(mapOpen)return;mapOpen=true;trigger=false;burstLeft=0;aiming=false;$("aim").classList.remove("on");MV.cx=P.x;MV.cy=P.y;sizeBigMap();showMapEl(true);if(document.pointerLockElement)document.exitPointerLock();}
+function openMap(){if(mapOpen)return;nadeAim=false;mapOpen=true;trigger=false;burstLeft=0;aiming=false;$("aim").classList.remove("on");MV.cx=P.x;MV.cy=P.y;sizeBigMap();showMapEl(true);if(document.pointerLockElement)document.exitPointerLock();}
 function hideMap(){mapOpen=false;showMapEl(false);}
 function closeMap(){if(!mapOpen)return;hideMap();if(running&&!over&&!isTouch&&view.requestPointerLock)view.requestPointerLock();}
 function mapZoom(f){MV.bs=clamp(MV.bs*f,1.5,16);MV.sig="";}
@@ -961,6 +990,7 @@ function render(now){
   const bx=(W/2)*(1+tx/ty);if(bx<0||bx>=W||ty>=zbuf[bx|0])continue;
   const by=hz+focal/ty*(0.5-(p.down?0.55:1.0)),px=bx*view.width/W,py=by*view.height/H;
   vctx.lineWidth=4;vctx.strokeStyle="#000";const lbl=p.name+(p.down?" (DOWN)":"");vctx.strokeText(lbl,px,py);vctx.fillStyle=PCOL[p.id%4];vctx.fillText(lbl,px,py);}
+ drawNadePath(inv,dirX,dirY,plX,plY,hz,W,H);
  drawWeaponView(now);
  const hmEl=$("hitm");hmEl.style.opacity=Math.max(0,1-(now-hitMk.t)/220);hmEl.style.setProperty("--c",hitMk.k?"#f33":"#fff");
  drawMini(dirX,dirY);
@@ -983,7 +1013,7 @@ function render(now){
 function loop(now){if(!running)return;let dt=(now-last)/1000;last=now;if(dt>0.1)dt=0.1;
  if(mapOpen){if(coopLive())update(dt,now);if(running)bigMapFrame(dt);}else{update(dt,now);if(running)render(now);}raf=requestAnimationFrame(loop);}
 function run(){if(running||over)return;running=true;last=performance.now();raf=requestAnimationFrame(loop);}
-function pause(){if(!running)return;trigger=false;burstLeft=0;aiming=false;
+function pause(){nadeAim=false;if(!running)return;trigger=false;burstLeft=0;aiming=false;
  if(coopLive()){if(!over)$("overlay").classList.remove("hidden");return;}
  running=false;if(actx)actx.suspend();cancelAnimationFrame(raf);if(!over)$("overlay").classList.remove("hidden");}
 function begin(){hideMap();audioResume();$("overlay").classList.add("hidden");if(net.role!=="client"&&!over&&!started){reset();started=true;}
@@ -1000,10 +1030,10 @@ $("again").addEventListener("click",()=>{if(net.role==="client")return;$("gameOv
 addEventListener("keydown",e=>{if(e.target&&e.target.tagName==="INPUT")return;
  keys[e.code]=true;
  if(e.code==="KeyM"){if(!e.repeat){if(mapOpen)closeMap();else if(running&&!over)openMap();}e.preventDefault();return;}
- if(mapOpen){mapKey(e);return;}if(e.code==="KeyR"&&running)startReload();if(e.code==="KeyG")throwGrenade();if(!e.repeat){if(e.code==="KeyC")startDash();if(e.code==="KeyV")cycleMode();}
+ if(mapOpen){mapKey(e);return;}if(e.code==="KeyR"&&running)startReload();if(e.code==="KeyG"&&!e.repeat&&running&&!P.down)nadeAim=true;if(!e.repeat){if(e.code==="KeyC")startDash();if(e.code==="KeyV")cycleMode();}
  if((e.code==="Enter"||e.code==="NumpadEnter")&&over&&net.role!=="client"&&!$("gameOver").classList.contains("hidden")){e.preventDefault();$("again").click();return;}
  if(e.code==="KeyE"&&running&&!P.down)aiming=true;if(e.code==="Space"){if(!e.repeat)pressTrigger();e.preventDefault();}});
-addEventListener("keyup",e=>{keys[e.code]=false;if(e.code==="KeyE")aiming=false;if(e.code==="Space")releaseTrigger();});
+addEventListener("keyup",e=>{keys[e.code]=false;if(e.code==="KeyG"&&nadeAim){nadeAim=false;throwGrenade();}if(e.code==="KeyE")aiming=false;if(e.code==="Space")releaseTrigger();});
 addEventListener("blur",()=>{for(const k in keys)keys[k]=false;pause();});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)pause();});
 document.addEventListener("pointerlockchange",()=>{if(!document.pointerLockElement&&!isTouch&&!mapOpen)pause();});
@@ -1025,7 +1055,8 @@ view.addEventListener("touchmove",e=>{e.preventDefault();for(const t of e.change
 const lend=e=>{for(const t of e.changedTouches)if(t.identifier===look.id)look.id=null;};
 view.addEventListener("touchend",lend);view.addEventListener("touchcancel",lend);
 const crossEl=$("cross");
-$("nade").addEventListener("touchstart",e=>{e.preventDefault();throwGrenade();},{passive:false});
+$("nade").addEventListener("touchstart",e=>{e.preventDefault();if(running&&!P.down)nadeAim=true;},{passive:false});
+const nadeRel=e=>{if(nadeAim){nadeAim=false;throwGrenade();}};$("nade").addEventListener("touchend",nadeRel);$("nade").addEventListener("touchcancel",()=>{nadeAim=false;});
 $("rel").addEventListener("touchstart",e=>{e.preventDefault();startReload();},{passive:false});
 $("aim").addEventListener("touchstart",e=>{e.preventDefault();if(P.down)return;aiming=!aiming;$("aim").classList.toggle("on",aiming);},{passive:false});
 $("fire").addEventListener("touchstart",e=>{e.preventDefault();pressTrigger();},{passive:false});
