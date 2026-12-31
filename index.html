@@ -891,20 +891,29 @@ function render(now){
   for(let x=0;x<W;x++){const fx=P.x+rdxA[x]*pd,fy=P.y+rdyA[x]*pd,ix=fx|0,iy=fy|0;
    const ft=fl(ix,iy),c=floorTex[ft][(((fy*32)&63)<<6)+((fx*32)&63)];
    px32[row+x]=(255<<24)|((((c>>16&255)*kv+fb)|0)<<16)|((((c>>8&255)*kv+fg)|0)<<8)|(((c&255)*kv+fr)|0);}}
+ const hE=new Float32Array(MAXH);
  for(let x=0;x<W;x++){const cx=2*x/W-1,rdx=dirX+plX*cx,rdy=dirY+plY*cx;
   let mx=P.x|0,my=P.y|0;const ddx=Math.abs(1/(rdx||1e-9)),ddy=Math.abs(1/(rdy||1e-9));let sx,sy,sdx,sdy;
   if(rdx<0){sx=-1;sdx=(P.x-mx)*ddx}else{sx=1;sdx=(mx+1-P.x)*ddx}
   if(rdy<0){sy=-1;sdy=(P.y-my)*ddy}else{sy=1;sdy=(my+1-P.y)*ddy}
   let side=0,nh=0;
   for(let i=0;i<180;i++){if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}
-   const tile=tl(mx,my);if(tile){const hh=gH*0.05;hT[nh]=tile;hH[nh]=hh;hD[nh]=Math.max(0.05,side===0?sdx-ddx:sdy-ddy);hS[nh]=side;nh++;if(hh>=2||nh>=MAXH)break;}}
+   const tile=tl(mx,my);if(tile){const hh=gH*0.05;hT[nh]=tile;hH[nh]=hh;hD[nh]=Math.max(0.05,side===0?sdx-ddx:sdy-ddy);hE[nh]=Math.max(hD[nh],Math.min(sdx,sdy));hS[nh]=side;nh++;if(hh>=2||nh>=MAXH)break;}}
   zbuf[x]=nh>0&&hH[nh-1]>=2?hD[nh-1]:200;lowN[x]=0;
-  for(let k=nh-1;k>=0;k--){const pd=hD[k],tile=hT[k],sd=hS[k];
+  for(let k=nh-1;k>=0;k--){const pd=hD[k],tile=hT[k],sd=hS[k],h=hH[k];
    let wxx=sd===0?P.y+pd*rdy:P.x+pd*rdx;wxx-=Math.floor(wxx);
    let tx=(wxx*T)|0;if((sd===0&&rdx>0)||(sd===1&&rdy<0))tx=T-1-tx;
-   const lh=focal/pd,yB=Math.floor(hz+lh/2);let y0=Math.floor(yB-lh*hH[k]),y1=yB;
-   if(hH[k]<2&&lowN[x]<MAXH){const q=x*MAXH+lowN[x]++;lowD[q]=pd;lowTop[q]=y0;}
-   const tex=texs[tile]||texRuin,low=hH[k]<2,step=low?63/(lh*hH[k]):T/lh;if(y0<0)y0=0;if(y1>=H)y1=H-1;
+   const lh=focal/pd,yB=Math.floor(hz+lh/2);let y0=Math.floor(yB-lh*h),y1=yB;
+   // top surface: only visible when the block is below eye level (0.5)
+   const top=h<0.5,yT=top?Math.floor(hz+focal/hE[k]*(0.5-h)):y0;
+   if(h<2&&lowN[x]<MAXH){const q=x*MAXH+lowN[x]++;lowD[q]=pd;lowTop[q]=Math.min(y0,yT);}
+   const tex=texs[tile]||texRuin,low=h<2,step=low?63/(lh*h):T/lh;
+   if(top){for(let y=Math.max(0,yT,hz+1),end=Math.min(H,y0);y<end;y++){
+     const d=clamp(focal*(0.5-h)/(y-hz),pd,hE[k]),fx=P.x+rdx*d,fy=P.y+rdy*d;
+     const c=tex[((28+((fy*32)&7))<<6)+((fx*64)&63)];
+     const kv=Math.exp(-d*FOGK),sh=kv*1.1;
+     px32[y*W+x]=(255<<24)|((Math.min(255,(c>>16&255)*sh+FOGB*(1-kv))|0)<<16)|((Math.min(255,(c>>8&255)*sh+FOGG*(1-kv))|0)<<8)|(Math.min(255,(c&255)*sh+FOGR*(1-kv))|0);}}
+   if(y0<0)y0=0;if(y1>=H)y1=H-1;
    const kv=Math.exp(-pd*FOGK),sh=kv*0.92*(sd?0.8:1),fr=FOGR*(1-kv),fg=FOGG*(1-kv),fb=FOGB*(1-kv);
    for(let y=y0;y<=y1;y++){let vv=((yB-y)*step)|0;if(low&&vv>63)vv=63;const c=tex[(((63-vv)&63)<<6)+tx];
     px32[y*W+x]=(255<<24)|((((c>>16&255)*sh+fb)|0)<<16)|((((c>>8&255)*sh+fg)|0)<<8)|(((c&255)*sh+fr)|0);}}}
