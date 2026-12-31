@@ -98,14 +98,22 @@ function cell(i,j){const k=i*200003+j;let c=cells.get(k);if(c)return c;
  const xa=14*i+jitX(i)+3,xb=14*(i+1)+jitX(i+1)-3,ya=14*j+jitY(j)+3,yb=14*(j+1)+jitY(j+1)-3,bw=xb-xa,bh=yb-ya;
  let r=hsh(i,j,1);if((i===0||i===-1)&&(j===0||j===-1))r=0.05;
  const q=hsh(i,j,5),hh=hsh(i,j,6);
- c={xa,xb,ya,yb,ty:0,tile:1,ht:40,camp:false,side:(hsh(i,j,8)*4)|0,i0:0,i1:0,j0:0,j1:0};
+ c={xa,xb,ya,yb,ty:0,tile:1,ht:40,camp:false,side:(hsh(i,j,8)*4)|0,i0:0,i1:0,j0:0,j1:0,shape:0,cu:0,cv:0,rr:0};
  if(r<0.22){c.ty=0;c.camp=Math.max(Math.abs(i),Math.abs(j))>=2&&hsh(i,j,3)<0.85;}
- else{c.tile=q<0.42?1:q<0.68?2:q<0.94?5:9;
-  c.ht=Math.round((c.tile===2?4+2.2*hh:c.tile===5?3+1.4*hh:2.4+1.1*hh)*20);
+ else{c.tile=q<0.30?1:q<0.50?2:q<0.66?5:q<0.74?9:q<0.88?12:13;
+  c.ht=Math.round((c.tile===2?4+2.2*hh:c.tile===5?3+1.4*hh:(c.tile===12||c.tile===13)?2.6+1.8*hh:2.4+1.1*hh)*20);
   if(r<0.5&&bw>=6&&bh>=6)c.ty=1;
   else{c.ty=2;const a=Math.floor(hsh(i,j,7)*2),b=Math.floor(hsh(i,j,12)*2),d=Math.floor(hsh(i,j,13)*2),e=Math.floor(hsh(i,j,14)*2);
-   if(bw-a-b>=3){c.i0=a;c.i1=b;}if(bh-d-e>=3){c.j0=d;c.j1=e;}}}
+   if(bw-a-b>=3){c.i0=a;c.i1=b;}if(bh-d-e>=3){c.j0=d;c.j1=e;}
+   const rs=hsh(i,j,21);
+   if(bw>=6&&bh>=6&&rs<0.24){c.shape=1;c.cu=(xa+xb)/2;c.cv=(ya+yb)/2;c.rr=Math.min(bw,bh)/2-0.3;const t3=hsh(i,j,22);c.tile=t3<0.4?11:t3<0.75?14:15;c.ht=Math.round((3+2.6*hh)*20);}
+   else if(bw>=6&&bh>=6&&rs<0.44)c.shape=2;
+   else if(bw>=5&&bh>=5&&rs<0.60)c.shape=3;
+   else if(bw>=5&&bh>=5&&rs<0.74)c.shape=4;}}
  cells.set(k,c);return c;}
+const cellAt=(x,y)=>cell(cellIdx(x-ORG,jitX),cellIdx(y-ORG,jitY));
+const RND=new Uint8Array(32);RND[11]=RND[14]=RND[15]=1;
+function circleT(px,py,rdx,rdy,ccx,ccy,rr){const fx=px-ccx,fy=py-ccy,a=rdx*rdx+rdy*rdy,b=2*(fx*rdx+fy*rdy),c=fx*fx+fy*fy-rr*rr,disc=b*b-4*a*c;if(disc<0)return -1;return(-b-Math.sqrt(disc))/(2*a);}
 function baseTile(x,y){const u=x-ORG,v=y-ORG,c=cell(cellIdx(u,jitX),cellIdx(v,jitY));bz=0;bht=20;
  if(u<c.xa||u>=c.xb||v<c.ya||v>=c.yb)return 0;
  if(c.ty===0){bz=1;if(c.xb-c.xa>=5&&c.yb-c.ya>=5&&(u===c.xa+1||u===c.xb-2)&&(v===c.ya+1||v===c.yb-2)){bht=6;return 4;}return 0;}
@@ -113,7 +121,12 @@ function baseTile(x,y){const u=x-ORG,v=y-ORG,c=cell(cellIdx(u,jitX),cellIdx(v,ji
   const mx=((c.xa+c.xb)>>1)-1,my=((c.ya+c.yb)>>1)-1,s=c.side;
   if((s===0&&v<c.ya+2&&u>=mx&&u<mx+2)||(s===1&&v>=c.yb-2&&u>=mx&&u<mx+2)||(s===2&&u<c.xa+2&&v>=my&&v<my+2)||(s===3&&u>=c.xb-2&&v>=my&&v<my+2)){bz=1;return 0;}
   bht=c.ht;return c.tile;}
+ if(c.shape===1){const nx=Math.max(u,Math.min(c.cu,u+1)),ny=Math.max(v,Math.min(c.cv,v+1));if((nx-c.cu)*(nx-c.cu)+(ny-c.cv)*(ny-c.cv)>=c.rr*c.rr)return 0;bht=c.ht;return c.tile;}
  if(u<c.xa+c.i0||u>=c.xb-c.i1||v<c.ya+c.j0||v>=c.yb-c.j1)return 0;
+ if(c.shape===2){const core=u>=c.xa+2&&u<c.xb-2&&v>=c.ya+2&&v<c.yb-2;bht=core?Math.min(250,Math.round(c.ht*1.45)):Math.round(c.ht*0.72);return c.tile;}
+ if(c.shape===3){const nw=(c.xb-c.xa)>>1,nh2=(c.yb-c.ya)>>1,s=c.side;
+  if((s===0&&u<c.xa+nw&&v<c.ya+nh2)||(s===1&&u>=c.xb-nw&&v<c.ya+nh2)||(s===2&&u<c.xa+nw&&v>=c.yb-nh2)||(s===3&&u>=c.xb-nw&&v>=c.yb-nh2))return 0;}
+ if(c.shape===4){const s=c.side,u2=(s&1)?c.xb-3:c.xa,v2=(s&2)?c.yb-3:c.ya;if(u>=u2&&u<u2+3&&v>=v2&&v<v2+3){bht=6;return 4;}}
  bht=c.ht;return c.tile;}
 function genChunk(cx,cy){const m=new Uint8Array(256),f=new Uint8Array(256),h=new Uint8Array(256),x0=cx*16,y0=cy*16;
  for(let ly=0;ly<16;ly++)for(let lx=0;lx<16;lx++){const x=x0+lx,y=y0+ly,i=ly*16+lx,t=baseTile(x,y),pz=bz,ht=bht;m[i]=t;
@@ -220,7 +233,45 @@ const texBush=mkTex((x,y)=>{const a=vn(x*0.2,y*0.2),b=rnd(x,y);let r=24+a*30+b*1
 const texVine=Uint32Array.from(texRuin);
 for(let y=0;y<64;y++)for(let x=0;x<64;x++){const thr=0.93-(y/64)*0.3,v=vn(x*0.16+3,y*0.07)+rnd(x,y)*0.2,hang=rnd(x>>1,3)>0.9&&y<8+rnd(x>>1,4)*30;
  if(v>thr||hang){const k=rnd(x+9,y);texVine[y*64+x]=rgb(34+k*26,72+k*60,30+k*16);}}
-const texs=[null,texRuin,texGlass,texCar,texRubble,texWall,texBush,texCar2,texTruck,texVine,texTaxi];
+const texBroken=mkTex((x,y)=>{const n=rnd(x,y)*16,st=vn(x*0.15,y*0.02)*30*(y/64+0.3);let r=86+n-st*0.5,g=94+n-st*0.4,b=108+n-st*0.1;
+ const wx=x&15,wy=y&31,cxw=x>>4,cyw=y>>5;
+ if(wx>=3&&wx<=12&&wy>=5&&wy<=22){const h=rnd(cxw+17,cyw+5),fr=(wx===3||wx===12||wy===5||wy===22);
+  if(fr){r=58;g=66;b=80;}
+  else if(h<0.38){const t=(wy-5)/17;r=10+t*10+rnd(x,y)*6;g=12+t*12;b=18+t*16;if(wx>=9&&wy>=15&&wy<=20&&h<0.2){r=44;g=36;b=30;}}
+  else if(h<0.74){const gn=vn(x*0.2,y*0.2);r=40+gn*30;g=62+gn*40;b=88+gn*50;
+   const ang=Math.atan2(wy-13.5,wx-7.5),dist=Math.hypot(wx-7.5,wy-13.5),sp=3+(((h*10)|0)%3);
+   if((Math.abs(Math.sin(ang*sp))<0.13&&dist<9)||(Math.abs((dist%3)-1.5)<0.28&&dist>2&&dist<7)){r=205;g=218;b=228;}
+   if(dist<1.7){r=6;g=8;b=12;}}
+  else{const t=(wx+wy)/30;r=50+t*40;g=84+t*40;b=112+t*40;}}
+ if(wy===24||wy===25){r*=0.7;g*=0.7;b*=0.75;}
+ if(rnd(x>>1,y>>3)>0.96){r*=0.7;g*=0.7;b*=0.72;}
+ return rgb(r,g,b);});
+const CRT=[[14,18,9],[44,10,7],[31,41,11],[53,52,6],[8,54,5],[22,58,4]];
+function craterTex(sd,base){return mkTex((x,y)=>{const n=rnd(x+sd,y)*16,st=vn(x*0.12+sd,y*0.03)*26*(y/64+0.3);let r=base[0]+n-st*0.5,g=base[1]+n-st*0.4,b=base[2]+n-st*0.15;
+ if((y&31)===0||(y&31)===1){r*=0.72;g*=0.72;b*=0.75;}if((x&31)===0){r*=0.8;g*=0.8;b*=0.82;}
+ const wx=x&15,wy=y&31;if(wx>=4&&wx<=11&&wy>=7&&wy<=18){const h=rnd((x>>4)+sd,(y>>5)+3);if(h<0.5){r=14+rnd(x,y)*8;g=18;b=26;}else{const gn=(wx+wy)/24;r=42+gn*30;g=70+gn*40;b=96+gn*40;}if(wx===4||wx===11||wy===7||wy===18){r=60;g=64;b=72;}}
+ for(let k=0;k<CRT.length;k++){const c=CRT[(k+sd)%CRT.length],rr=c[2]+((sd+k)%3);let best=1e9;for(const ox of [-64,0,64])for(const oy of [-64,0,64]){const d=Math.hypot(x-(c[0]+ox),y-(c[1]+oy));if(d<best)best=d;}
+  if(best<rr){const dp=best/rr;if(dp>0.8){r=r*1.15+30;g=g*1.15+30;b=b*1.12+30;}else{const f=0.18+0.5*dp;r=r*f+6;g=g*f+4;b=b*f+3;if(rnd(x,y)>0.9){r=70;g=40;b=24;}}
+   if(best<rr*0.7&&((x*5+y*3+sd)%9)===0){r=120;g=64;b=34;}}
+  else if(best<rr*1.7){r*=0.8;g*=0.78;b*=0.78;}}
+ if(rnd((x>>1)+sd,(y>>1)+9)>0.985){r*=0.45;g*=0.45;b*=0.5;}
+ return rgb(r,g,b);});}
+const texCrater=craterTex(0,[96,98,106]),texCrater2=craterTex(2,[110,102,92]);
+const texGlassBroken=mkTex((x,y)=>{const px=x&7,py=y&15,pc=x>>3,pr=y>>4,h=rnd(pc+3,pr+11);let r,g,b;
+ if(px===0||py===0){r=54;g=62;b=74;}
+ else if(h<0.30){const t=py/16;r=8+t*10;g=10+t*12;b=14+t*14;}
+ else if(h<0.62){const gn=vn(x*0.25,y*0.25);r=36+gn*26;g=76+gn*44;b=96+gn*50;const dxp=px-3.5+(h*6-3),dyp=py-8,ang=Math.atan2(dyp,dxp),dist=Math.hypot(dxp,dyp);
+  if(Math.abs(Math.sin(ang*4))<0.16&&dist<8){r=215;g=228;b=236;}if(dist<1.3){r=5;g=7;b=10;}}
+ else{const gn=vn(x*0.1,y*0.1);r=40+gn*20+(py/16)*30;g=96+gn*30+(py/16)*34;b=122+gn*30+(py/16)*30;}
+ if(py===15&&(pr&1)){r*=0.6;g*=0.6;b*=0.65;}
+ return rgb(r,g,b);});
+const texBands=mkTex((x,y)=>{const n=rnd(x,y)*14,st=vn(x*0.1,y*0.04)*28;let r=98+n-st*0.5,g=100+n-st*0.45,b=108+n-st*0.2;
+ const band=y%32;if(band<3){r*=0.62;g*=0.62;b*=0.66;}
+ if(band>=9&&band<=20){const seg=x>>3,h=rnd(seg+5,(y>>5)+2);if(h<0.34){r=10+rnd(x,y)*6;g=12;b=18;}else if(h<0.66){const gn=vn(x*0.2,y*0.2);r=44+gn*30;g=72+gn*40;b=96+gn*40;if(Math.abs(Math.sin((x+y)*0.6))<0.08){r=200;g=214;b=224;}}else{r=22;g=30;b=42;}if((x&7)===0){r=70;g=74;b=84;}}
+ if(rnd(x>>2,y>>1)>0.93&&band>21){r=108;g=76;b=58;}
+ if(vn(x*0.5,y*0.04)>0.78&&band>21){r*=0.55;g*=0.5;b*=0.5;}
+ return rgb(r,g,b);});
+const texs=[null,texRuin,texGlass,texCar,texRubble,texWall,texBush,texCar2,texTruck,texVine,texTaxi,texCrater,texBroken,texCrater2,texGlassBroken,texBands];
 // ---- broken street floors ----
 const floorAsphalt=mkTex((x,y)=>{const n=rnd(x,y)*14,p=vn(x*0.08,y*0.08)*18;return rgb(46+n+p,52+n+p,64+n+p);});
 {const t=floorAsphalt,rg=mulberry32(77);
@@ -304,7 +355,7 @@ addEventListener("resize",resize);resize();
 const mm=document.getElementById("mini"),mctx=mm.getContext("2d"),MS=2.5,MMT=66;
 const mmOff=document.createElement("canvas");mmOff.width=mmOff.height=MMT;const mmo=mmOff.getContext("2d"),mmImg=mmo.createImageData(MMT,MMT),mmD=new Uint32Array(mmImg.data.buffer);
 const FLC=[pack(40,46,58),pack(92,98,110),pack(72,82,100),pack(30,34,44),pack(54,84,58),pack(84,110,84)];
-const TLC=[0,pack(150,112,92),pack(60,160,200),pack(200,96,60),pack(110,110,120),pack(124,132,152),pack(36,120,52),pack(70,110,200),pack(206,206,216),pack(94,126,88),pack(228,184,52)];
+const TLC=[0,pack(150,112,92),pack(60,160,200),pack(200,96,60),pack(110,110,120),pack(124,132,152),pack(36,120,52),pack(70,110,200),pack(206,206,216),pack(94,126,88),pack(228,184,52),pack(118,114,122),pack(120,124,140),pack(130,120,108),pack(70,140,170),pack(120,116,124)];
 const UNX=pack(11,14,22);
 function tileCol(x,y){const t=tl(x,y);if(t===0)return FLC[lf[((y&15)<<4)|(x&15)]];return TLC[t]||TLC[1];}
 const P={id:0,name:"P1",x:ORG+1.5,y:ORG+1.5,a:0,pitch:0,aim:0,hp:100,maxHp:100,mag:12,magCap:12,ammo:12,reload:0,bloom:0,gren:2,score:0,damage:20,kills:0,maxAmmo:60,upH:0,upA:0,upD:0,upC:0,down:false,pend:0,reviveT:0,rv:0};
@@ -429,8 +480,9 @@ function enemyAbilities(e,dt,d2,tg){
   if(e.shield&&distSeg(p.x,p.y,e.shield)<0.35)p.pend+=SHIELD_DPS*dt;
   const dx=p.x-e.x,dy=p.y-e.y;if(dx*dx+dy*dy<(e.boss?0.9:0.45))p.pend+=18*dt*(e.dmgMul||1);}}
 const $=id=>document.getElementById(id);
-const solid=(x,y)=>x<0||y<0||tl(x|0,y|0)!==0;
-const tileH=(x,y)=>(x<0||y<0)?99:(tl(x|0,y|0)?gH*0.05:0);
+const roundIn=(x,y)=>{const c=cellAt(x|0,y|0),dx=x-ORG-c.cu,dy=y-ORG-c.cv;return dx*dx+dy*dy<c.rr*c.rr;};
+const solid=(x,y)=>{if(x<0||y<0)return true;const t=tl(x|0,y|0);if(t===0)return false;if(RND[t])return roundIn(x,y);return true;};
+const tileH=(x,y)=>{if(x<0||y<0)return 99;const t=tl(x|0,y|0);if(!t)return 0;if(RND[t]&&!roundIn(x,y))return 0;return gH*0.05;};
 function losZ(x0,y0,x1,y1,zt){const n=Math.ceil(Math.hypot(x1-x0,y1-y0)*6);for(let i=1;i<n;i++){const t=i/n;if(tileH(x0+(x1-x0)*t,y0+(y1-y0)*t)>zt)return false;}return true;}
 
 function reset(){const sp=SPAWN[net.id||0];P.id=net.id||0;P.name="P"+(P.id+1);P.x=sp[0];P.y=sp[1];P.a=0.6;P.hp=P.maxHp=100;P.mag=P.magCap=12;P.ammo=12;P.damage=20;P.maxAmmo=60;P.kills=0;P.upH=P.upA=P.upD=P.upC=0;P.down=false;P.pend=0;P.reviveT=0;P.rv=0;P.reload=0;P.bloom=0;P.gren=2;nades=[];hpS=hpG=100;dashT=dashCD=0;dmgNums=[];burstLeft=0;trigger=false;fireCD=0;fmode=0;P.score=0;enemies=[];loot=[];upgrades=[];lootT=8;upgradeT=16;P.pitch=0;P.aim=0;aiming=false;$("aim").classList.remove("on");over=false;spawnT=0;
@@ -453,10 +505,12 @@ function getWallDistance(dx,dy,ox,oy,ta){if(ox===undefined){ox=P.x;oy=P.y;}
  let sx,sy,sdx,sdy;if(dx<0){sx=-1;sdx=(ox-mx)*ddx}else{sx=1;sdx=(mx+1-ox)*ddx}
  if(dy<0){sy=-1;sdy=(oy-my)*ddy}else{sy=1;sdy=(my+1-oy)*ddy}
  let side=0;for(let i=0;i<180;i++){if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}
-  if(tl(mx,my)){if(ta===undefined)break;
-   const h=gH*0.05,tin=side===0?sdx-ddx:sdy-ddy,tout=Math.min(sdx,sdy);
-   if(0.5+ta*tin<h)break;
-   if(ta<0&&0.5+ta*tout<h)return Math.max(tin,(h-0.5)/ta);}}
+  const tt=tl(mx,my);if(!tt)continue;
+  const h=gH*0.05;let tin=side===0?sdx-ddx:sdy-ddy;const tout=Math.min(sdx,sdy);
+  if(RND[tt]){const c=cellAt(mx,my),ct=circleT(ox,oy,dx,dy,ORG+c.cu,ORG+c.cv,c.rr);if(!(ct>=tin-1e-4&&ct<=tout+1e-4))continue;tin=ct;}
+  if(ta===undefined)return tin;
+  if(0.5+ta*tin<h)return tin;
+  if(ta<0&&0.5+ta*tout<h)return Math.max(tin,(h-0.5)/ta);}
  return side===0?sdx-ddx:sdy-ddy;}
 
 // Host-side hit scan for any player (pid 0 = host).
@@ -868,7 +922,7 @@ function endGame(txt){hideMap();over=true;running=false;sfx("gameover");if(docum
  $("final").textContent=txt||("Score: "+P.score+"  ·  Camps "+WAVE.n+"  ·  Kills "+P.kills);
  $("again").style.display=net.role==="client"?"none":"";
  $("down").style.display="none";$("gameOver").classList.remove("hidden");}
-const MAXH=32,hX=new Int32Array(MAXH),hY=new Int32Array(MAXH),cbR=new Int16Array(64),cbG=new Int16Array(64),cbB=new Int16Array(64),hT=new Uint8Array(MAXH),hH=new Float32Array(MAXH),hD=new Float32Array(MAXH),hS=new Uint8Array(MAXH),lowN=new Uint8Array(RW+8),lowD=new Float32Array((RW+8)*MAXH),lowTop=new Int16Array((RW+8)*MAXH);
+const MAXH=32,hU=new Float32Array(MAXH),hF=new Float32Array(MAXH),hX=new Int32Array(MAXH),hY=new Int32Array(MAXH),cbR=new Int16Array(64),cbG=new Int16Array(64),cbB=new Int16Array(64),hT=new Uint8Array(MAXH),hH=new Float32Array(MAXH),hD=new Float32Array(MAXH),hS=new Uint8Array(MAXH),lowN=new Uint8Array(RW+8),lowD=new Float32Array((RW+8)*MAXH),lowTop=new Int16Array((RW+8)*MAXH);
 function drawMini(dirX,dirY){const ox=Math.floor(P.x)-33,oy=Math.floor(P.y)-33;
  for(let y=0;y<MMT;y++)for(let x=0;x<MMT;x++)mmD[y*MMT+x]=tileCol(ox+x,oy+y);
  mmo.putImageData(mmImg,0,0);mctx.clearRect(0,0,160,160);mctx.imageSmoothingEnabled=false;
@@ -931,13 +985,23 @@ function drawWalls(dirX,dirY,plX,plY,hz,W,H){
   let mx=P.x|0,my=P.y|0;const ddx=Math.abs(1/(rdx||1e-9)),ddy=Math.abs(1/(rdy||1e-9));let sx,sy,sdx,sdy;
   if(rdx<0){sx=-1;sdx=(P.x-mx)*ddx}else{sx=1;sdx=(mx+1-P.x)*ddx}
   if(rdy<0){sy=-1;sdy=(P.y-my)*ddy}else{sy=1;sdy=(my+1-P.y)*ddy}
-  let side=0,nh=0;
-  for(let i=0;i<180;i++){if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}
-   const tile=tl(mx,my);if(tile){const hh=gH*0.05;hT[nh]=tile;hX[nh]=mx;hY[nh]=my;hH[nh]=hh;hD[nh]=Math.max(0.05,side===0?sdx-ddx:sdy-ddy);hE[nh]=Math.max(hD[nh],Math.min(sdx,sdy));hS[nh]=side;nh++;if(hh>=2||nh>=MAXH)break;}}
-  zbuf[x]=nh>0&&hH[nh-1]>=2?hD[nh-1]:200;lowN[x]=0;
-  for(let k=nh-1;k>=0;k--){const pd=hD[k],tile=hT[k],sd=hS[k],h=hH[k];
-   let wxx=sd===0?P.y+pd*rdy:P.x+pd*rdx;wxx-=Math.floor(wxx);
-   let tx=(wxx*T)|0;if((sd===0&&rdx>0)||(sd===1&&rdy<0))tx=T-1-tx;
+  let side=0,nh=0,prevH=0,zf=200,ms=0;
+  for(let i=0;i<150;i++){if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}
+   const tile=tl(mx,my);if(!tile){prevH=0;continue;}
+   const hh=gH*0.05,tin=side===0?sdx-ddx:sdy-ddy;
+   if(tin>110||(ms>0&&tin>=8.6/ms))break;
+   if(RND[tile]){const c=cellAt(mx,my),ccx=ORG+c.cu,ccy=ORG+c.cv,tc=circleT(P.x,P.y,rdx,rdy,ccx,ccy,c.rr),tout=Math.min(sdx,sdy);
+    if(tc>0.05&&tc>=tin-1e-4&&tc<=tout+1e-4){const hx=P.x+rdx*tc-ccx,hy=P.y+rdy*tc-ccy,ang=Math.atan2(hy,hx);
+     hT[nh]=tile;hX[nh]=mx;hY[nh]=my;hH[nh]=hh;hD[nh]=tc;hE[nh]=tc;hS[nh]=side;hU[nh]=(((ang*c.rr/4)%1)+1)%1;hF[nh]=0.62+0.38*(0.5+0.5*(hx*0.55-hy*0.83)/c.rr);nh++;
+     if(hh>=2&&zf===200)zf=tc;ms=Math.max(ms,(hh-0.5)/tc);if(hh>=6||nh>=MAXH)break;}
+    prevH=0;continue;}
+   if(hh>prevH+0.01){hT[nh]=tile;hX[nh]=mx;hY[nh]=my;hH[nh]=hh;hD[nh]=Math.max(0.05,tin);hE[nh]=Math.max(hD[nh],Math.min(sdx,sdy));hS[nh]=side;hU[nh]=-1;hF[nh]=0;nh++;
+    if(hh>=2&&zf===200)zf=hD[nh-1];ms=Math.max(ms,(hh-0.5)/hD[nh-1]);if(hh>=6||nh>=MAXH)break;}
+   prevH=hh;}
+  zbuf[x]=zf;lowN[x]=0;
+  for(let k=nh-1;k>=0;k--){const pd=hD[k],tile=hT[k],sd=hS[k],h=hH[k],ru=hU[k];
+   let wxx,tx;if(ru>=0){wxx=ru;tx=(wxx*T)|0;}else{wxx=sd===0?P.y+pd*rdy:P.x+pd*rdx;wxx-=Math.floor(wxx);
+   tx=(wxx*T)|0;if((sd===0&&rdx>0)||(sd===1&&rdy<0))tx=T-1-tx;}
    const lh=focal/pd,yB=Math.floor(hz+lh/2);let y0=Math.floor(yB-lh*h),y1=yB;
    // top surface: only visible when the block is below eye level (0.5)
    const top=h<0.5,yT=top?Math.floor(hz+focal/hE[k]*(0.5-h)):y0;
@@ -949,9 +1013,9 @@ function drawWalls(dirX,dirY,plX,plY,hz,W,H){
      const kv=Math.exp(-d*FOGK),sh=kv*1.1;
      px32[y*W+x]=(255<<24)|((Math.min(255,(c>>16&255)*sh+FOGB*(1-kv))|0)<<16)|((Math.min(255,(c>>8&255)*sh+FOGG*(1-kv))|0)<<8)|(Math.min(255,(c&255)*sh+FOGR*(1-kv))|0);}}
    if(y0<0)y0=0;if(y1>=H)y1=H-1;
-   const kv=Math.exp(-pd*FOGK),fs=sd===0?(rdx>0?0.92:0.8):(rdy>0?0.74:0.98),sh=kv*0.95*fs*(0.9+0.2*hsh(hX[k],hY[k],3)),fr=FOGR*(1-kv),fg=FOGG*(1-kv),fb=FOGB*(1-kv),il=1/lh,hg=Math.max(h,0.5);
+   const kv=Math.exp(-pd*FOGK),fs=ru>=0?hF[k]:(sd===0?(rdx>0?0.92:0.8):(rdy>0?0.74:0.98)),sh=kv*0.95*fs*(0.9+0.2*hsh(hX[k],hY[k],3)),fr=FOGR*(1-kv),fg=FOGG*(1-kv),fb=FOGB*(1-kv),il=1/lh,hg=Math.max(h,0.5);
    if(lh>=110){
-    let uu=wxx*T;if((sd===0&&rdx>0)||(sd===1&&rdy<0))uu=T-uu;uu-=0.5;const u0=Math.floor(uu),fu=((uu-u0)*256)|0,xa=u0&63,xb=(u0+1)&63;
+    let uu=wxx*T;if(ru<0&&((sd===0&&rdx>0)||(sd===1&&rdy<0)))uu=T-uu;uu-=0.5;const u0=Math.floor(uu),fu=((uu-u0)*256)|0,xa=u0&63,xb=(u0+1)&63;
     for(let rr=0;rr<64;rr++){const c0=tex[(rr<<6)+xa],c1=tex[(rr<<6)+xb];cbR[rr]=(c0&255)+((((c1&255)-(c0&255))*fu)>>8);cbG[rr]=((c0>>8)&255)+(((((c1>>8)&255)-((c0>>8)&255))*fu)>>8);cbB[rr]=((c0>>16)&255)+(((((c1>>16)&255)-((c0>>16)&255))*fu)>>8);}
     for(let y=y0;y<=y1;y++){const kf=(yB-y+0.5)*step-0.5,k0=Math.floor(kf),fv=((kf-k0)*256)|0;let r0=63-k0,r1=r0-1;
      if(low){if(r0>63)r0=63;if(r0<0)r0=0;if(r1<0)r1=0;}else{r0&=63;r1&=63;}
