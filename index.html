@@ -5,7 +5,7 @@
 <style>
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif;color:#fff;touch-action:none}
-#view{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;background:#000}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:auto;filter:contrast(1.07) saturate(1.1);background:#000}
 #hud{position:fixed;left:0;right:0;top:36px;display:flex;gap:16px;padding:10px 190px 10px 14px;flex-wrap:wrap;font-weight:700;text-shadow:0 0 6px #000;pointer-events:none}
 #flash{position:fixed;inset:0;background:#f00;opacity:0;pointer-events:none}
 #cross{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none;--g:20px}#cross i{position:absolute;background:#0ff;box-shadow:0 0 2px #000}#cross .v{width:2px;height:9px;left:-1px}#cross .h{width:9px;height:2px;top:-1px}#cross .u{top:calc(-9px - var(--g))}#cross .d{top:var(--g)}#cross .l{left:calc(-9px - var(--g))}#cross .r{left:var(--g)}#cross b{position:absolute;width:3px;height:3px;left:-1.5px;top:-1.5px;background:#f44;border-radius:50%}#cross.ads i{background:#fff}
@@ -62,8 +62,9 @@ small{opacity:.75}
 #bmtools button{padding:8px 14px;font-size:14px;border-radius:8px}
 #mmhint{position:fixed;right:10px;top:174px;font:700 11px system-ui;opacity:.75;text-shadow:0 0 4px #000;pointer-events:none}
 #mapb{right:10px;top:192px;width:calc(64px*var(--ui));height:calc(34px*var(--ui));border-radius:10px;background:#0cf4;border:2px solid #0cf;font-size:12px}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,rgba(0,0,0,0) 52%,rgba(0,0,0,.5) 100%)}
 </style></head><body>
-<canvas id="view"></canvas>
+<canvas id="view"></canvas><div id="vig"></div>
 <canvas id="mini" width="160" height="160"></canvas><div id="mmhint">M = WORLD MAP</div>
 <div id="boss"><div id="bossName">BOSS</div><div id="bossBar"><div id="bossFill"></div></div></div>
 <div id="banner"></div><div id="down"></div>
@@ -244,6 +245,8 @@ addCracks(floorGrown,8,31,rgb(20,26,24),40);
 const floorSideGrown=mkTex((x,y)=>{const n=rnd(x,y)*12,p=vn(x*0.1,y*0.1)*14;let r=92+n+p,g=100+n+p,b=112+n+p;if((x&31)===0||(y&31)===0){r*=0.55;g*=0.55;b*=0.6;}
  const gv=vn(x*0.12+1,y*0.12+7)+rnd(x,y)*0.3;if(gv>0.78||((x&31)<2||(y&31)<2)&&gv>0.66){const k=Math.min(1,(gv-0.62)*2.2);r=lerp(r,44,k);g=lerp(g,88+rnd(x,y)*40,k);b=lerp(b,38,k);}return rgb(r,g,b);});
 const floorTex=[floorAsphalt,floorSide,floorPlaza,floorCracked,floorGrown,floorSideGrown];
+function blurTex(t){const o=new Uint32Array(t.length);for(let y=0;y<64;y++)for(let x=0;x<64;x++){let r=0,g=0,b=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const c=t[(((y+dy)&63)<<6)+((x+dx)&63)];r+=c&255;g+=(c>>8)&255;b+=(c>>16)&255;}o[y*64+x]=pack((r/9)|0,(g/9)|0,(b/9)|0);}return o;}
+const texsB=texs.map(t=>t?blurTex(t):null),floorTexB=floorTex.map(blurTex);
 // ---- gloomy evening sky ----
 const skyTex=new Uint32Array(SKYW*128);
 for(let u=0;u<SKYW;u++){
@@ -287,7 +290,7 @@ const playerTex=[[40,110,230],[40,190,90],[235,200,40],[215,215,225]].map((c,i)=
 const S={fov:60,sens:1,ui:1,music:0.5,sfx:0.8};
 try{Object.assign(S,JSON.parse(localStorage.getItem('raystrike')||'{}'));}catch(e){}
 let PL=Math.tan(S.fov*Math.PI/360);
-const RW=420,SPEED=5.6,SPRINT=1.8,R=0.22;
+const RW=((("ontouchstart" in window)||navigator.maxTouchPoints>0)?420:540),SPEED=5.6,SPRINT=1.8,R=0.22;
 const view=document.getElementById("view"),vctx=view.getContext("2d");
 const buf=document.createElement("canvas"),bctx=buf.getContext("2d");
 let RH=240,img,px32,zbuf=new Float32Array(RW),rdxA=new Float32Array(RW),rdyA=new Float32Array(RW),bg=new Uint32Array(1),focal=(RW/2)/PL;
@@ -296,7 +299,7 @@ function resize(){const dpr=Math.min(window.devicePixelRatio||1,2);view.width=in
  bg=new Uint32Array(RH);const h=RH/2;
  for(let y=0;y<RH;y++){let r,g,b;if(y<h){const t=y/h;r=216-48*t;g=206-48*t;b=184-52*t;}else{const t=(y-h)/h;r=122+70*t;g=108+60*t;b=80+44*t;}
   bg[y]=pack(r|0,g|0,b|0);}
- vctx.imageSmoothingEnabled=false;}
+ vctx.imageSmoothingEnabled=true;vctx.imageSmoothingQuality="low";}
 addEventListener("resize",resize);resize();
 const mm=document.getElementById("mini"),mctx=mm.getContext("2d"),MS=2.5,MMT=66;
 const mmOff=document.createElement("canvas");mmOff.width=mmOff.height=MMT;const mmo=mmOff.getContext("2d"),mmImg=mmo.createImageData(MMT,MMT),mmD=new Uint32Array(mmImg.data.buffer);
@@ -659,7 +662,7 @@ function drawWeaponView(now){const H=view.height,Wd=view.width,K=H/640*1.1,len=W
  const tx=Wd/2+(1-ease)*120*K+bx,ty=hipY+(adsY-hipY)*ease+by+kick*18*K*(1-0.5*ease)+rp*190*K+swap*170*K+dsh*50*K+(P.down?400*K:0);
  if(now-shotT<200)spin+=0.45;
  drawWeapon(fmode,now);
- vctx.save();vctx.imageSmoothingEnabled=false;vctx.translate(tx,ty);vctx.rotate(-rp*0.3+kick*0.02);
+ vctx.save();vctx.imageSmoothingEnabled=true;vctx.translate(tx,ty);vctx.rotate(-rp*0.3+kick*0.02);
  vctx.drawImage(wc,0,0,120,190,-OX*K,-OY*K,240*K,380*K);vctx.restore();}
 function dropLoot(x,y,t){if(loot.length>=5||solid(x,y))return;loot.push({x,y,t});sfx("drop");}
 function dropUpgrade(x,y,t){if(upgrades.length>=4||solid(x,y))return;const kind=t||(["uh","ua","ud","uc"][(Math.random()*4)|0]);upgrades.push({x,y,t:kind,flash:0});sfx("drop");}
@@ -865,7 +868,7 @@ function endGame(txt){hideMap();over=true;running=false;sfx("gameover");if(docum
  $("final").textContent=txt||("Score: "+P.score+"  ·  Camps "+WAVE.n+"  ·  Kills "+P.kills);
  $("again").style.display=net.role==="client"?"none":"";
  $("down").style.display="none";$("gameOver").classList.remove("hidden");}
-const MAXH=32,hT=new Uint8Array(MAXH),hH=new Float32Array(MAXH),hD=new Float32Array(MAXH),hS=new Uint8Array(MAXH),lowN=new Uint8Array(RW+8),lowD=new Float32Array((RW+8)*MAXH),lowTop=new Int16Array((RW+8)*MAXH);
+const MAXH=32,hX=new Int32Array(MAXH),hY=new Int32Array(MAXH),cbR=new Int16Array(64),cbG=new Int16Array(64),cbB=new Int16Array(64),hT=new Uint8Array(MAXH),hH=new Float32Array(MAXH),hD=new Float32Array(MAXH),hS=new Uint8Array(MAXH),lowN=new Uint8Array(RW+8),lowD=new Float32Array((RW+8)*MAXH),lowTop=new Int16Array((RW+8)*MAXH);
 function drawMini(dirX,dirY){const ox=Math.floor(P.x)-33,oy=Math.floor(P.y)-33;
  for(let y=0;y<MMT;y++)for(let x=0;x<MMT;x++)mmD[y*MMT+x]=tileCol(ox+x,oy+y);
  mmo.putImageData(mmImg,0,0);mctx.clearRect(0,0,160,160);mctx.imageSmoothingEnabled=false;
@@ -913,24 +916,24 @@ bmEl.addEventListener("pointermove",e=>{if(!bmDrag)return;MV.cx-=(e.clientX-bmDr
 bmEl.addEventListener("pointerup",()=>{bmDrag=null;});bmEl.addEventListener("pointercancel",()=>{bmDrag=null;});
 bmEl.addEventListener("wheel",e=>{e.preventDefault();mapZoom(e.deltaY<0?1.15:0.87);},{passive:false});
 addEventListener("resize",()=>{if(mapOpen)sizeBigMap();});
-function render(now){
- const curPL=PL/(1+0.6*P.aim)*(1+0.3*Math.max(0,dashT)/0.2);focal=(RW/2)/curPL;const dirX=Math.cos(P.a),dirY=Math.sin(P.a),plX=-dirY*curPL,plY=dirX*curPL,W=RW,H=RH,half=H>>1;
- const shift=Math.round(P.pitch*H),hz=half+shift;
- for(let x=0;x<W;x++){const cx=2*x/W-1;rdxA[x]=dirX+plX*cx;rdyA[x]=dirY+plY*cx;
-  const su=((((P.a+Math.atan(cx*curPL))/6.283185307)%1+1)%1*SKYW)|0,ye=Math.min(hz,H-1);
-  for(let y=0;y<=ye;y++){let sv=y-hz+SKYBASE;if(sv<0)sv=0;px32[y*W+x]=skyTex[sv*SKYW+su];}}
- for(let y=Math.max(hz+1,0);y<H;y++){const pd=focal/(2*(y-hz)),kv=Math.exp(-pd*FOGK)*0.9,fr=FOGR*(1-kv),fg=FOGG*(1-kv),fb=FOGB*(1-kv),row=y*W;
-  for(let x=0;x<W;x++){const fx=P.x+rdxA[x]*pd,fy=P.y+rdyA[x]*pd,ix=fx|0,iy=fy|0;
-   const ft=fl(ix,iy),c=floorTex[ft][(((fy*32)&63)<<6)+((fx*32)&63)];
-   px32[row+x]=(255<<24)|((((c>>16&255)*kv+fb)|0)<<16)|((((c>>8&255)*kv+fg)|0)<<8)|(((c&255)*kv+fr)|0);}}
- const hE=new Float32Array(MAXH);
- for(let x=0;x<W;x++){const cx=2*x/W-1,rdx=dirX+plX*cx,rdy=dirY+plY*cx;
+function drawFloor(hz,W,H){
+ for(let y=Math.max(hz+1,0);y<H;y++){const pd=focal/(2*(y-hz)),kv=Math.exp(-pd*FOGK)*0.9,fr=FOGR*(1-kv),fg=FOGG*(1-kv),fb=FOGB*(1-kv),row=y*W,near=pd<1.6,far=pd>5;
+  for(let x=0;x<W;x++){const fx=P.x+rdxA[x]*pd,fy=P.y+rdyA[x]*pd,ft=fl(fx|0,fy|0);let r,g,b;
+   if(near){const u=fx*32-0.5,v=fy*32-0.5,u0=Math.floor(u),v0=Math.floor(v),fu=((u-u0)*256)|0,fv=((v-v0)*256)|0,Tx=floorTex[ft],xa=u0&63,xb=(u0+1)&63,ya=(v0&63)<<6,yb2=((v0+1)&63)<<6;
+    const c00=Tx[ya+xa],c10=Tx[ya+xb],c01=Tx[yb2+xa],c11=Tx[yb2+xb],w00=(256-fu)*(256-fv),w10=fu*(256-fv),w01=(256-fu)*fv,w11=fu*fv;
+    r=((c00&255)*w00+(c10&255)*w10+(c01&255)*w01+(c11&255)*w11)>>16;g=(((c00>>8)&255)*w00+((c10>>8)&255)*w10+((c01>>8)&255)*w01+((c11>>8)&255)*w11)>>16;b=(((c00>>16)&255)*w00+((c10>>16)&255)*w10+((c01>>16)&255)*w01+((c11>>16)&255)*w11)>>16;}
+   else{const c=(far?floorTexB:floorTex)[ft][(((fy*32)&63)<<6)+((fx*32)&63)];r=c&255;g=(c>>8)&255;b=(c>>16)&255;}
+   px32[row+x]=(255<<24)|(((b*kv+fb)|0)<<16)|(((g*kv+fg)|0)<<8)|((r*kv+fr)|0);}}
+}
+const hE=new Float32Array(MAXH);
+function drawWalls(dirX,dirY,plX,plY,hz,W,H){
+  for(let x=0;x<W;x++){const cx=2*x/W-1,rdx=dirX+plX*cx,rdy=dirY+plY*cx;
   let mx=P.x|0,my=P.y|0;const ddx=Math.abs(1/(rdx||1e-9)),ddy=Math.abs(1/(rdy||1e-9));let sx,sy,sdx,sdy;
   if(rdx<0){sx=-1;sdx=(P.x-mx)*ddx}else{sx=1;sdx=(mx+1-P.x)*ddx}
   if(rdy<0){sy=-1;sdy=(P.y-my)*ddy}else{sy=1;sdy=(my+1-P.y)*ddy}
   let side=0,nh=0;
   for(let i=0;i<180;i++){if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}
-   const tile=tl(mx,my);if(tile){const hh=gH*0.05;hT[nh]=tile;hH[nh]=hh;hD[nh]=Math.max(0.05,side===0?sdx-ddx:sdy-ddy);hE[nh]=Math.max(hD[nh],Math.min(sdx,sdy));hS[nh]=side;nh++;if(hh>=2||nh>=MAXH)break;}}
+   const tile=tl(mx,my);if(tile){const hh=gH*0.05;hT[nh]=tile;hX[nh]=mx;hY[nh]=my;hH[nh]=hh;hD[nh]=Math.max(0.05,side===0?sdx-ddx:sdy-ddy);hE[nh]=Math.max(hD[nh],Math.min(sdx,sdy));hS[nh]=side;nh++;if(hh>=2||nh>=MAXH)break;}}
   zbuf[x]=nh>0&&hH[nh-1]>=2?hD[nh-1]:200;lowN[x]=0;
   for(let k=nh-1;k>=0;k--){const pd=hD[k],tile=hT[k],sd=hS[k],h=hH[k];
    let wxx=sd===0?P.y+pd*rdy:P.x+pd*rdx;wxx-=Math.floor(wxx);
@@ -946,9 +949,29 @@ function render(now){
      const kv=Math.exp(-d*FOGK),sh=kv*1.1;
      px32[y*W+x]=(255<<24)|((Math.min(255,(c>>16&255)*sh+FOGB*(1-kv))|0)<<16)|((Math.min(255,(c>>8&255)*sh+FOGG*(1-kv))|0)<<8)|(Math.min(255,(c&255)*sh+FOGR*(1-kv))|0);}}
    if(y0<0)y0=0;if(y1>=H)y1=H-1;
-   const kv=Math.exp(-pd*FOGK),sh=kv*0.92*(sd?0.8:1),fr=FOGR*(1-kv),fg=FOGG*(1-kv),fb=FOGB*(1-kv);
-   for(let y=y0;y<=y1;y++){let vv=((yB-y)*step)|0;if(low&&vv>63)vv=63;const c=tex[(((63-vv)&63)<<6)+tx];
-    px32[y*W+x]=(255<<24)|((((c>>16&255)*sh+fb)|0)<<16)|((((c>>8&255)*sh+fg)|0)<<8)|(((c&255)*sh+fr)|0);}}}
+   const kv=Math.exp(-pd*FOGK),fs=sd===0?(rdx>0?0.92:0.8):(rdy>0?0.74:0.98),sh=kv*0.95*fs*(0.9+0.2*hsh(hX[k],hY[k],3)),fr=FOGR*(1-kv),fg=FOGG*(1-kv),fb=FOGB*(1-kv),il=1/lh,hg=Math.max(h,0.5);
+   if(lh>=110){
+    let uu=wxx*T;if((sd===0&&rdx>0)||(sd===1&&rdy<0))uu=T-uu;uu-=0.5;const u0=Math.floor(uu),fu=((uu-u0)*256)|0,xa=u0&63,xb=(u0+1)&63;
+    for(let rr=0;rr<64;rr++){const c0=tex[(rr<<6)+xa],c1=tex[(rr<<6)+xb];cbR[rr]=(c0&255)+((((c1&255)-(c0&255))*fu)>>8);cbG[rr]=((c0>>8)&255)+(((((c1>>8)&255)-((c0>>8)&255))*fu)>>8);cbB[rr]=((c0>>16)&255)+(((((c1>>16)&255)-((c0>>16)&255))*fu)>>8);}
+    for(let y=y0;y<=y1;y++){const kf=(yB-y+0.5)*step-0.5,k0=Math.floor(kf),fv=((kf-k0)*256)|0;let r0=63-k0,r1=r0-1;
+     if(low){if(r0>63)r0=63;if(r0<0)r0=0;if(r1<0)r1=0;}else{r0&=63;r1&=63;}
+     const hgt=(yB-y)*il,ao=hgt<0.15?0.72+1.87*hgt:1,sl=sh*ao*(0.8+0.2*Math.min(1,hgt/hg));
+     const r=cbR[r0]+(((cbR[r1]-cbR[r0])*fv)>>8),g=cbG[r0]+(((cbG[r1]-cbG[r0])*fv)>>8),b=cbB[r0]+(((cbB[r1]-cbB[r0])*fv)>>8);
+     px32[y*W+x]=(255<<24)|(((b*sl+fb)|0)<<16)|(((g*sl+fg)|0)<<8)|((r*sl+fr)|0);}}
+   else{
+    const tx2=low?tex:(lh<56?texsB[tile]||tex:tex);
+    for(let y=y0;y<=y1;y++){let vv=((yB-y)*step)|0;if(low&&vv>63)vv=63;const c=tx2[(((63-vv)&63)<<6)+tx];
+     const hgt=(yB-y)*il,ao=hgt<0.15?0.72+1.87*hgt:1,sl=sh*ao*(0.8+0.2*Math.min(1,hgt/hg));
+     px32[y*W+x]=(255<<24)|((((c>>16&255)*sl+fb)|0)<<16)|((((c>>8&255)*sl+fg)|0)<<8)|(((c&255)*sl+fr)|0);}}}}
+}
+function render(now){
+ const curPL=PL/(1+0.6*P.aim)*(1+0.3*Math.max(0,dashT)/0.2);focal=(RW/2)/curPL;const dirX=Math.cos(P.a),dirY=Math.sin(P.a),plX=-dirY*curPL,plY=dirX*curPL,W=RW,H=RH,half=H>>1;
+ const shift=Math.round(P.pitch*H),hz=half+shift;
+ for(let x=0;x<W;x++){const cx=2*x/W-1;rdxA[x]=dirX+plX*cx;rdyA[x]=dirY+plY*cx;
+  const su=((((P.a+Math.atan(cx*curPL))/6.283185307)%1+1)%1*SKYW)|0,ye=Math.min(hz,H-1);
+  for(let y=0;y<=ye;y++){let sv=y-hz+SKYBASE;if(sv<0)sv=0;px32[y*W+x]=skyTex[sv*SKYW+su];}}
+ drawFloor(hz,W,H);
+ drawWalls(dirX,dirY,plX,plY,hz,W,H);
  sorted.length=0;for(const e of enemies){e.d2=(e.x-P.x)**2+(e.y-P.y)**2;sorted.push(e);}
  for(const e of loot){e.d2=(e.x-P.x)**2+(e.y-P.y)**2;sorted.push(e);}
  for(const e of upgrades){e.d2=(e.x-P.x)**2+(e.y-P.y)**2;sorted.push(e);}
@@ -961,10 +984,18 @@ function render(now){
   const sxc=(W/2)*(1+tx/ty),isG=e.fuse!==undefined,isB=e.blast!==undefined,isL=!!e.t,size=focal/ty*(isB?0.6+3*Math.min(1,(now-e.blast)/400):isG?(e.hostile?0.32:0.22):isL?0.4:0.9*(e.scale||1)*(isPl&&e.down?0.5:1)),x0=Math.floor(sxc-size/2),x1=Math.floor(sxc+size/2);
   const yb=Math.floor((isG||isB)?hz+focal/ty*(0.5-e.z)+size/2:hz+focal/ty/2-(isL?size*(0.15+0.1*Math.sin(now/300+e.x)):0)),yt=yb-Math.floor(size),kv=Math.exp(-Math.sqrt(e.d2)*FOGK),sh=kv*0.95,fl=now-e.flash<120,fr=FOGR*(1-kv),fg=FOGG*(1-kv),fb=FOGB*(1-kv);
   const tex=isL?lootTex[e.t]:isPl?playerTex[e.pl]:e.boss?bossTex:e.thrower?throwerTex:enemyTex;
-  for(let x=Math.max(0,x0);x<=Math.min(W-1,x1);x++){if(ty>=zbuf[x])continue;const u=((x-x0)/size*ST)|0;
-   for(let y=Math.max(0,yt);y<=Math.min(H-1,yb);y++){const v=((y-yt)/size*ST)|0;const c=tex[(v&31)*ST+(u&31)];if(!c)continue;
+  for(let x=Math.max(0,x0);x<=Math.min(W-1,x1);x++){if(ty>=zbuf[x])continue;const uF=(x-x0+0.5)/size*ST-0.5,ua=Math.floor(uF),fu=uF-ua,ub=ua+1,uaok=ua>=0&&ua<ST,ubok=ub>=0&&ub<ST;
+   for(let y=Math.max(0,yt);y<=Math.min(H-1,yb);y++){
     if(lowN[x]){let hid=false;const lb=x*MAXH;for(let q=0;q<lowN[x];q++)if(lowD[lb+q]<ty&&y>=lowTop[lb+q]){hid=true;break;}if(hid)continue;}
-    px32[y*W+x]=fl?pack(255,255,255):(255<<24)|((((c>>16&255)*sh+fb)|0)<<16)|((((c>>8&255)*sh+fg)|0)<<8)|(((c&255)*sh+fr)|0);}}}
+    const vF=(y-yt+0.5)/size*ST-0.5,va=Math.floor(vF),fv=vF-va,vb=va+1,vaok=va>=0&&va<ST,vbok=vb>=0&&vb<ST;
+    const c00=uaok&&vaok?tex[va*ST+ua]:0,c10=ubok&&vaok?tex[va*ST+ub]:0,c01=uaok&&vbok?tex[vb*ST+ua]:0,c11=ubok&&vbok?tex[vb*ST+ub]:0;
+    let wa=0,sr=0,sg=0,sb=0,w;
+    if(c00){w=(1-fu)*(1-fv);wa+=w;sr+=(c00&255)*w;sg+=((c00>>8)&255)*w;sb+=((c00>>16)&255)*w;}
+    if(c10){w=fu*(1-fv);wa+=w;sr+=(c10&255)*w;sg+=((c10>>8)&255)*w;sb+=((c10>>16)&255)*w;}
+    if(c01){w=(1-fu)*fv;wa+=w;sr+=(c01&255)*w;sg+=((c01>>8)&255)*w;sb+=((c01>>16)&255)*w;}
+    if(c11){w=fu*fv;wa+=w;sr+=(c11&255)*w;sg+=((c11>>8)&255)*w;sb+=((c11>>16)&255)*w;}
+    if(wa<0.5)continue;const iw=1/wa;
+    px32[y*W+x]=fl?pack(255,255,255):(255<<24)|((((sb*iw)*sh+fb)|0)<<16)|((((sg*iw)*sh+fg)|0)<<8)|((((sr*iw)*sh+fr)|0));}}}
  for(const e of enemies){const s=e.shield;if(!s)continue;
   const ex=s.bx-s.ax,ey=s.by-s.ay,fade=Math.min(1,Math.max(0,e.shLife)/0.4);
   for(let x=0;x<W;x++){const cx=2*x/W-1,rdx=dirX+plX*cx,rdy=dirY+plY*cx;
@@ -976,7 +1007,7 @@ function render(now){
     const edge=u<0.04||u>0.96||y-yt<2,a=(edge?0.8:0.38)*fade,c=px32[y*W+x],r=c&255,g=(c>>8)&255,b=(c>>16)&255;
     px32[y*W+x]=(255<<24)|(((b+(255-b)*a)|0)<<16)|(((g+(220-g)*a)|0)<<8)|((r+(90-r)*a)|0);}}}
  if(now-shotT<60){const cx=W>>1;for(let y=half-3;y<=half+3;y++)for(let x=cx-3;x<=cx+3;x++)px32[y*W+x]=pack(255,240,120);}
- bctx.putImageData(img,0,0);vctx.imageSmoothingEnabled=false;vctx.drawImage(buf,0,0,view.width,view.height);
+ bctx.putImageData(img,0,0);vctx.imageSmoothingEnabled=true;vctx.imageSmoothingQuality="low";vctx.drawImage(buf,0,0,view.width,view.height);
  vctx.textAlign="center";vctx.textBaseline="middle";vctx.font="bold "+Math.round(view.height*0.04)+"px system-ui";vctx.lineJoin="round";
  for(let i=dmgNums.length-1;i>=0;i--){const n=dmgNums[i],age=(now-n.t)/900;if(age>=1){dmgNums.splice(i,1);continue;}
   const dx=n.x-P.x,dy=n.y-P.y,tx=inv*(dirY*dx-dirX*dy),ty=inv*(-plY*dx+plX*dy);if(ty<0.15)continue;
